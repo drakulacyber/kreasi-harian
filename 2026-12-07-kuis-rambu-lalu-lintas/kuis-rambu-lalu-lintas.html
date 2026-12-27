@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis Rambu Lalu Lintas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #F2F5F7; color: #1F2937; padding: 16px; max-width: 720px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 16px; }
+  h1 { font-size: 1.6rem; color: #B91C1C; }
+  .sub { color: #6B7280; font-size: .95rem; margin-top: 4px; }
+  .note { display: inline-block; margin-top: 8px; background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; border-radius: 999px; padding: 3px 12px; font-size: .8rem; }
+  .card { background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; padding: 20px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .hidden { display: none !important; }
+  .btn { display: inline-block; background: #B91C1C; color: #fff; border: none; border-radius: 10px; padding: 12px 22px; font-size: 1rem; cursor: pointer; }
+  .btn:hover { background: #991B1B; }
+  .btn.secondary { background: #E5E7EB; color: #1F2937; }
+  .btn.secondary:hover { background: #D1D5DB; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .kat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .kat { border: 2px solid #E5E7EB; border-radius: 12px; padding: 12px; cursor: pointer; text-align: left; background: #fff; font-size: 1rem; }
+  .kat b { display: block; font-size: 1.05rem; }
+  .kat span { color: #6B7280; font-size: .85rem; }
+  .kat.aktif { border-color: #B91C1C; background: #FEF2F2; }
+  .stat-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 90px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 1.3rem; }
+  .stat span { font-size: .8rem; color: #6B7280; }
+  .bar-luar { height: 10px; background: #E5E7EB; border-radius: 999px; overflow: hidden; margin: 6px 0 14px; }
+  .bar-dalam { height: 100%; background: #B91C1C; width: 0%; transition: width .3s; }
+  .timer { font-weight: 700; font-size: 1.1rem; color: #B91C1C; }
+  .timer.mepet { color: #DC2626; animation: kedip 1s infinite; }
+  @keyframes kedip { 50% { opacity: .4; } }
+  .soal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .rambu { width: 150px; height: 150px; margin: 6px auto 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; text-align: center; line-height: 1.1; }
+  .rambu.larangan { border: 12px solid #DC2626; border-radius: 50%; background: #fff; color: #111; font-size: 2.2rem; }
+  .rambu.larangan.kecil { font-size: 1.5rem; }
+  .rambu.perintah { border-radius: 50%; background: #1565C0; color: #fff; font-size: 2rem; }
+  .rambu.peringatan { background: #FACC15; clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 170px; height: 150px; padding-top: 62px; font-size: 2.4rem; color: #111; }
+  .rambu.petunjuk { background: #1565C0; color: #fff; border-radius: 12px; font-size: 2rem; }
+  .rambu .coret { position: relative; }
+  .tanya { font-size: 1.15rem; font-weight: 700; text-align: center; margin-bottom: 16px; }
+  .opsi { display: block; width: 100%; text-align: left; background: #F9FAFB; border: 2px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; font-size: 1rem; margin-bottom: 10px; cursor: pointer; }
+  .opsi:hover:not(:disabled) { border-color: #B91C1C; }
+  .opsi:disabled { cursor: default; }
+  .opsi.benar { background: #DCFCE7; border-color: #16A34A; }
+  .opsi.salah { background: #FEE2E2; border-color: #DC2626; }
+  .penjelasan { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: .95rem; }
+  .penjelasan b { color: #1D4ED8; }
+  .hasil-nilai { font-size: 3rem; font-weight: 800; text-align: center; color: #B91C1C; }
+  .hasil-grade { text-align: center; font-size: 1.2rem; font-weight: 700; margin: 6px 0 14px; }
+  .tengah { text-align: center; }
+  .riwayat { font-size: .9rem; color: #6B7280; }
+  .riwayat li { margin: 4px 0 4px 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🚦 Kuis Rambu Lalu Lintas</h1>
+  <p class="sub">Uji hafalan rambu: larangan, perintah, peringatan &amp; petunjuk — 10 soal acak per ronde.</p>
+  <span class="note">MATERI BELAJAR UMUM — bukan soal ujian resmi</span>
+</header>
+
+<!-- Layar mulai -->
+<div class="card" id="layar-mulai">
+  <div class="stat-row">
+    <div class="stat"><b id="stat-total">20</b><span>Soal di bank soal</span></div>
+    <div class="stat"><b id="stat-terbaik">0</b><span>Skor terbaik</span></div>
+    <div class="stat"><b id="stat-main">0</b><span>Ronde dimainkan</span></div>
+  </div>
+  <p><b>Pilih kategori:</b></p>
+  <div class="kat-grid" id="kat-grid"></div>
+  <p style="margin-bottom:12px;">⏱️ Waktu per soal: <b>20 detik</b> &nbsp;•&nbsp; Benar: <b>+10 poin</b> &nbsp;•&nbsp; Jawab cepat (&le;10 detik): <b>bonus +5</b></p>
+  <div class="tengah"><button class="btn" id="btn-mulai">▶ Mulai Kuis</button></div>
+</div>
+
+<!-- Layar kuis -->
+<div class="card hidden" id="layar-kuis">
+  <div class="soal-head">
+    <span id="info-soal">Soal 1 / 10</span>
+    <span class="timer" id="timer">20 dtk</span>
+  </div>
+  <div class="bar-luar"><div class="bar-dalam" id="bar-progres"></div></div>
+  <div class="rambu larangan" id="rambu"><span id="simbol">50</span></div>
+  <p class="tanya" id="tanya">Apa arti rambu di atas?</p>
+  <div id="opsi-list"></div>
+  <div class="penjelasan hidden" id="penjelasan"></div>
+  <div class="tengah" style="margin-top:14px;"><button class="btn hidden" id="btn-lanjut">Soal Berikutnya →</button></div>
+</div>
+
+<!-- Layar hasil -->
+<div class="card hidden" id="layar-hasil">
+  <h2 class="tengah">Hasil Kuis</h2>
+  <p class="hasil-nilai" id="hasil-skor">0</p>
+  <p class="hasil-grade" id="hasil-grade">—</p>
+  <div class="stat-row">
+    <div class="stat"><b id="hasil-benar">0</b><span>Benar</span></div>
+    <div class="stat"><b id="hasil-salah">0</b><span>Salah / habis waktu</span></div>
+    <div class="stat"><b id="hasil-bonus">0</b><span>Bonus cepat</span></div>
+    <div class="stat"><b id="hasil-terbaik">0</b><span>Skor terbaik</span></div>
+  </div>
+  <div class="tengah">
+    <button class="btn" id="btn-ulang">🔄 Main Lagi</button>
+    <button class="btn secondary" id="btn-ganti">Ganti Kategori</button>
+  </div>
+  <hr style="margin:16px 0; border:none; border-top:1px solid #E5E7EB;">
+  <p><b>Riwayat ronde (tersimpan di HP ini):</b></p>
+  <ul class="riwayat" id="riwayat"></ul>
+  <div class="tengah" style="margin-top:12px;"><button class="btn secondary" id="btn-reset">Hapus riwayat &amp; skor terbaik</button></div>
+</div>
+
+<script>
+/* ================= DATA SOAL =================
+   bentuk: lingkaran merah = larangan, lingkaran biru = perintah,
+   segitiga kuning = peringatan, persegi biru = petunjuk. */
+const SOAL = [
+  { kat: "larangan", bentuk: "larangan", simbol: "50", tanya: "Apa arti rambu di atas?",
+    opsi: ["Jarak aman 50 meter", "Lebar jalan 50 meter", "Batas kecepatan maksimum 50 km/jam", "Batas kecepatan minimum 50 km/jam"],
+    benar: 2, jelas: "Angka di dalam lingkaran merah berarti kecepatan MAKSIMUM yang boleh dipakai di jalan itu." },
+  { kat: "larangan", bentuk: "larangan", simbol: "—", tanya: "Apa arti rambu di atas?",
+    opsi: ["Dilarang parkir", "Dilarang berhenti", "Jalan ditutup sementara", "Dilarang masuk bagi semua kendaraan"],
+    benar: 3, jelas: "Garis putih horizontal di lingkaran merah artinya DILARANG MASUK — jangan lawan arah." },
+  { kat: "larangan", bentuk: "larangan kecil", simbol: "P", tanya: "Apa arti rambu di atas?",
+    opsi: ["Parkir khusus motor", "Dilarang parkir", "Tempat parkir", "Dilarang berhenti"],
+    benar: 1, jelas: "Huruf P di dalam lingkaran merah (dengan garis coret) berarti DILARANG PARKIR di ruas jalan itu." },
+  { kat: "larangan", bentuk: "larangan kecil", simbol: "S", tanya: "Apa arti rambu di atas?",
+    opsi: ["Dilarang berhenti", "Dilarang parkir", "Stop, periksa dulu", "Dilarang belok"],
+    benar: 0, jelas: "Huruf S di dalam lingkaran merah berarti DILARANG BERHENTI — berhenti sebentar pun tidak boleh." },
+  { kat: "larangan", bentuk: "larangan kecil", simbol: "↰", tanya: "Apa arti rambu di atas?",
+    opsi: ["Belok kiri di lampu hijau", "Dilarang putar balik", "Dilarang belok kiri", "Wajib belok kiri"],
+    benar: 2, jelas: "Panah belok kiri di dalam lingkaran merah berarti DILARANG BELOK KIRI di persimpangan itu." },
+  { kat: "larangan", bentuk: "larangan kecil", simbol: "🚚", tanya: "Apa arti rambu di atas?",
+    opsi: ["Jalur khusus truk", "Truk wajib lewat sini", "Bongkar muat di sini", "Dilarang masuk kendaraan barang / truk"],
+    benar: 3, jelas: "Gambar truk di dalam lingkaran merah berarti kendaraan barang dilarang masuk ruas jalan itu." },
+  { kat: "perintah", bentuk: "perintah", simbol: "↑", tanya: "Apa arti rambu di atas?",
+    opsi: ["Satu arah", "Wajib mengikuti arah lurus", "Dilarang lurus", "Jalan menanjak"],
+    benar: 1, jelas: "Panah lurus di lingkaran biru berarti kendaraan WAJIB berjalan lurus mengikuti arah yang ditunjuk." },
+  { kat: "perintah", bentuk: "perintah", simbol: "↱", tanya: "Apa arti rambu di atas?",
+    opsi: ["Wajib belok kanan", "Dilarang belok kanan", "Belok kanan di lampu merah", "Putar balik di sini"],
+    benar: 0, jelas: "Panah belok kanan di lingkaran biru berarti kendaraan WAJIB belok kanan di persimpangan itu." },
+  { kat: "perintah", bentuk: "perintah", simbol: "30", tanya: "Apa arti rambu di atas?",
+    opsi: ["Jarak 30 meter ke depan", "Waktu tempuh 30 menit", "Batas kecepatan minimum 30 km/jam", "Batas kecepatan maksimum 30 km/jam"],
+    benar: 2, jelas: "Angka di dalam lingkaran BIRU berarti kecepatan MINIMUM — jangan melaju lebih lambat dari itu." },
+  { kat: "perintah", bentuk: "perintah", simbol: "🚲", tanya: "Apa arti rambu di atas?",
+    opsi: ["Dilarang bersepeda", "Parkir sepeda", "Sepeda wajib didorong", "Jalur khusus sepeda"],
+    benar: 3, jelas: "Gambar sepeda di lingkaran biru berarti jalur itu KHUSUS sepeda — kendaraan bermotor dilarang masuk." },
+  { kat: "peringatan", bentuk: "peringatan", simbol: "!", tanya: "Apa arti rambu di atas?",
+    opsi: ["Jalan ditutup", "Peringatan umum — hati-hati", "Dilarang lewat", "Berhenti wajib"],
+    benar: 1, jelas: "Tanda seru di segitiga kuning berarti ada bahaya umum di depan — kurangi kecepatan dan waspada." },
+  { kat: "peringatan", bentuk: "peringatan", simbol: "↪", tanya: "Apa arti rambu di atas?",
+    opsi: ["Tikungan tajam ke kanan", "Belok kanan wajib", "Jalan berbelok ke kiri", "Putaran balik"],
+    benar: 0, jelas: "Panah menikung di segitiga kuning memperingatkan TIKUNGAN TAJAM di depan — pelankan laju." },
+  { kat: "peringatan", bentuk: "peringatan", simbol: "≋", tanya: "Apa arti rambu di atas?",
+    opsi: ["Genangan air", "Jalan menurun", "Jalan licin", "Jalan bergelombang"],
+    benar: 2, jelas: "Simbol garis bergelombang di segitiga kuning berarti permukaan jalan LICIN, terutama saat hujan." },
+  { kat: "peringatan", bentuk: "peringatan", simbol: "✚", tanya: "Apa arti rambu di atas?",
+    opsi: ["Rumah sakit di depan", "Palang kereta api", "Perempatan lampu merah", "Persimpangan jalan di depan"],
+    benar: 3, jelas: "Tanda tambah di segitiga kuning memperingatkan ada PERSIMPANGAN jalan di depan — siap-siap mengalah." },
+  { kat: "peringatan", bentuk: "peringatan", simbol: "><", tanya: "Apa arti rambu di atas?",
+    opsi: ["Jembatan sempit", "Jalan menyempit", "Jalan melebar", "Dua arah"],
+    benar: 1, jelas: "Simbol menyempit di segitiga kuning berarti lebar jalan BERKURANG di depan — jangan menyalip." },
+  { kat: "petunjuk", bentuk: "petunjuk", simbol: "P", tanya: "Apa arti rambu di atas?",
+    opsi: ["Tempat parkir", "Dilarang parkir", "Parkir khusus mobil", "Parkir berbayar"],
+    benar: 0, jelas: "Huruf P di dalam persegi BIRU berarti TEMPAT PARKIR — kebalikan dari lingkaran merah yang melarang." },
+  { kat: "petunjuk", bentuk: "petunjuk", simbol: "H", tanya: "Apa arti rambu di atas?",
+    opsi: ["Halte bus", "Helipad", "Rumah sakit", "Hotel"],
+    benar: 2, jelas: "Huruf H di persegi biru menandakan ada RUMAH SAKIT di dekat situ — jangan membunyikan klakson." },
+  { kat: "petunjuk", bentuk: "petunjuk", simbol: "⛽", tanya: "Apa arti rambu di atas?",
+    opsi: ["Bengkel", "Dilarang membawa bahan bakar", "Tempat isi angin ban", "Stasiun pengisian bahan bakar (SPBU)"],
+    benar: 3, jelas: "Gambar pompa bensin di persegi biru menandakan ada SPBU di dekat situ." },
+  { kat: "petunjuk", bentuk: "petunjuk", simbol: "→", tanya: "Apa arti rambu di atas?",
+    opsi: ["Belok kanan dilarang", "Jalan satu arah ke kanan", "Wajib belok kanan", "Dilarang lurus"],
+    benar: 1, jelas: "Panah di persegi biru berarti jalan ini SATU ARAH — semua kendaraan bergerak ke arah panah." },
+  { kat: "petunjuk", bentuk: "petunjuk", simbol: "🍽", tanya: "Apa arti rambu di atas?",
+    opsi: ["Rumah makan / tempat makan", "Pasar tradisional", "Dilarang makan di jalan", "Warung kopi"],
+    benar: 0, jelas: "Gambar garpu dan sendok di persegi biru menandakan ada RUMAH MAKAN di dekat situ." },
+];
+
+const KATEGORI = [
+  { id: "semua", nama: "Semua Kategori", ket: "20 soal campuran" },
+  { id: "larangan", nama: "⛔ Larangan", ket: "Lingkaran merah — 6 soal" },
+  { id: "perintah", nama: "🔵 Perintah", ket: "Lingkaran biru — 4 soal" },
+  { id: "peringatan", nama: "⚠️ Peringatan", ket: "Segitiga kuning — 5 soal" },
+  { id: "petunjuk", nama: "🟦 Petunjuk", ket: "Persegi biru — 5 soal" },
+];
+
+const WAKTU_PER_SOAL = 20;   // detik
+const BATAS_CEPAT = 10;       // detik — jawab dalam waktu ini dapat bonus
+const POIN_BENAR = 10;
+const POIN_BONUS = 5;
+const SOAL_PER_RONDE = 10;
+
+/* ================= LOGIKA MURNI (bisa diuji tanpa DOM) ================= */
+function acak(arr, rand) {
+  const r = rand || Math.random;
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function soalUntukKategori(katId) {
+  return katId === "semua" ? SOAL.slice() : SOAL.filter(s => s.kat === katId);
+}
+function pilihSoalRonde(katId, rand) {
+  const pool = acak(soalUntukKategori(katId), rand);
+  return pool.slice(0, Math.min(SOAL_PER_RONDE, pool.length));
+}
+function nilaiJawaban(soal, idxDipilih, sisaDetik) {
+  // idxDipilih null = habis waktu
+  if (idxDipilih === null || idxDipilih === undefined) return { benar: false, poin: 0, bonus: false };
+  const benar = idxDipilih === soal.benar;
+  const bonus = benar && sisaDetik >= (WAKTU_PER_SOAL - BATAS_CEPAT);
+  return { benar, poin: benar ? POIN_BENAR + (bonus ? POIN_BONUS : 0) : 0, bonus };
+}
+function gradeSkor(skor, maks) {
+  const rasio = maks > 0 ? skor / maks : 0;
+  if (rasio >= 0.9) return "🏆 Sempurna! Hafal semua rambu.";
+  if (rasio >= 0.7) return "👍 Bagus! Tinggal sedikit lagi.";
+  if (rasio >= 0.5) return "🙂 Lumayan, ulangi soal yang salah.";
+  return "📚 Terus belajar — rambu itu keselamatanmu.";
+}
+function skorMaksRonde(jumlahSoal) {
+  return jumlahSoal * (POIN_BENAR + POIN_BONUS);
+}
+function validasiSoal(soal) {
+  if (!soal || typeof soal !== "object") return "soal bukan objek";
+  if (!["larangan", "perintah", "peringatan", "petunjuk"].includes(soal.kat)) return "kategori tidak dikenal: " + soal.kat;
+  if (!Array.isArray(soal.opsi) || soal.opsi.length !== 4) return "opsi harus 4";
+  if (soal.opsi.some(o => typeof o !== "string" || o.trim() === "")) return "opsi kosong";
+  if (new Set(soal.opsi).size !== 4) return "opsi duplikat";
+  if (typeof soal.benar !== "number" || soal.benar < 0 || soal.benar > 3) return "indeks benar tidak valid";
+  if (typeof soal.jelas !== "string" || soal.jelas.trim() === "") return "penjelasan kosong";
+  if (typeof soal.simbol !== "string" || soal.simbol === "") return "simbol kosong";
+  return null;
+}
+
+/* ================= PENYIMPANAN (localStorage, aman diuji) ================= */
+const KUNCI = "kuis_rambu_v1";
+function muatData() {
+  try {
+    const mentah = (typeof localStorage !== "undefined") ? localStorage.getItem(KUNCI) : null;
+    if (!mentah) return { terbaik: 0, ronde: 0, riwayat: [] };
+    const d = JSON.parse(mentah);
+    if (!d || typeof d.terbaik !== "number" || !Array.isArray(d.riwayat)) return { terbaik: 0, ronde: 0, riwayat: [] };
+    return { terbaik: d.terbaik, ronde: d.ronde || 0, riwayat: d.riwayat };
+  } catch (e) { return { terbaik: 0, ronde: 0, riwayat: [] }; }
+}
+function simpanData(d) {
+  try { if (typeof localStorage !== "undefined") localStorage.setItem(KUNCI, JSON.stringify(d)); } catch (e) {}
+}
+
+/* ================= UI (hanya jalan di browser) ================= */
+if (typeof document !== "undefined") {
+  let katAktif = "semua";
+  let ronde = [];
+  let idx = 0;
+  let skor = 0, benarCount = 0, bonusCount = 0;
+  let sisa = WAKTU_PER_SOAL;
+  let timerId = null;
+  let sudahJawab = false;
+
+  const $ = id => document.getElementById(id);
+
+  function tampilkanStatistik() {
+    const d = muatData();
+    $("stat-total").textContent = SOAL.length;
+    $("stat-terbaik").textContent = d.terbaik;
+    $("stat-main").textContent = d.ronde;
+  }
+  function gambarKategori() {
+    $("kat-grid").innerHTML = "";
+    KATEGORI.forEach(k => {
+      const b = document.createElement("button");
+      b.className = "kat" + (k.id === katAktif ? " aktif" : "");
+      b.innerHTML = "<b>" + k.nama + "</b><span>" + k.ket + "</span>";
+      b.onclick = () => { katAktif = k.id; gambarKategori(); };
+      $("kat-grid").appendChild(b);
+    });
+  }
+  function mulaiRonde() {
+    ronde = pilihSoalRonde(katAktif);
+    idx = 0; skor = 0; benarCount = 0; bonusCount = 0;
+    $("layar-mulai").classList.add("hidden");
+    $("layar-hasil").classList.add("hidden");
+    $("layar-kuis").classList.remove("hidden");
+    tampilSoal();
+  }
+  function tampilSoal() {
+    sudahJawab = false;
+    const s = ronde[idx];
+    $("info-soal").textContent = "Soal " + (idx + 1) + " / " + ronde.length;
+    $("bar-progres").style.width = (idx / ronde.length * 100) + "%";
+    const r = $("rambu");
+    r.className = "rambu " + s.bentuk;
+    $("simbol").textContent = s.simbol;
+    $("tanya").textContent = s.tanya;
+    const list = $("opsi-list");
+    list.innerHTML = "";
+    const huruf = ["A", "B", "C", "D"];
+    s.opsi.forEach((teks, i) => {
+      const b = document.createElement("button");
+      b.className = "opsi";
+      b.textContent = huruf[i] + ". " + teks;
+      b.onclick = () => jawab(i);
+      list.appendChild(b);
+    });
+    $("penjelasan").classList.add("hidden");
+    $("btn-lanjut").classList.add("hidden");
+    $("btn-lanjut").textContent = idx === ronde.length - 1 ? "Lihat Hasil 🏁" : "Soal Berikutnya →";
+    mulaiTimer();
+  }
+  function mulaiTimer() {
+    hentikanTimer();
+    sisa = WAKTU_PER_SOAL;
+    perbaruiTimer();
+    timerId = setInterval(() => {
+      sisa--;
+      perbaruiTimer();
+      if (sisa <= 0) { hentikanTimer(); jawab(null); }
+    }, 1000);
+  }
+  function perbaruiTimer() {
+    const t = $("timer");
+    t.textContent = sisa + " dtk";
+    t.classList.toggle("mepet", sisa <= 5);
+  }
+  function hentikanTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function jawab(i) {
+    if (sudahJawab) return;
+    sudahJawab = true;
+    hentikanTimer();
+    const s = ronde[idx];
+    const hasil = nilaiJawaban(s, i, sisa);
+    skor += hasil.poin;
+    if (hasil.benar) benarCount++;
+    if (hasil.bonus) bonusCount++;
+    document.querySelectorAll(".opsi").forEach((b, j) => {
+      b.disabled = true;
+      if (j === s.benar) b.classList.add("benar");
+      else if (j === i) b.classList.add("salah");
+    });
+    const p = $("penjelasan");
+    p.innerHTML = "<b>" + (hasil.benar ? "✅ Benar!" : (i === null ? "⏰ Waktu habis!" : "❌ Salah.")) +
+      (hasil.bonus ? " Bonus cepat +5." : "") + "</b><br>" + s.jelas;
+    p.classList.remove("hidden");
+    $("btn-lanjut").classList.remove("hidden");
+  }
+  function tampilHasil() {
+    hentikanTimer();
+    $("layar-kuis").classList.add("hidden");
+    $("layar-hasil").classList.remove("hidden");
+    const maks = skorMaksRonde(ronde.length);
+    $("hasil-skor").textContent = skor + " / " + maks;
+    $("hasil-grade").textContent = gradeSkor(skor, maks);
+    $("hasil-benar").textContent = benarCount;
+    $("hasil-salah").textContent = ronde.length - benarCount;
+    $("hasil-bonus").textContent = bonusCount;
+    const d = muatData();
+    d.ronde++;
+    if (skor > d.terbaik) d.terbaik = skor;
+    d.riwayat.unshift({ tgl: new Date().toLocaleDateString("id-ID"), kat: katAktif, skor: skor, maks: maks, benar: benarCount, total: ronde.length });
+    d.riwayat = d.riwayat.slice(0, 10);
+    simpanData(d);
+    $("hasil-terbaik").textContent = d.terbaik;
+    $("riwayat").innerHTML = d.riwayat.length
+      ? d.riwayat.map(r => "<li>" + r.tgl + " — " + r.kat + " — " + r.skor + "/" + r.maks + " (" + r.benar + "/" + r.total + " benar)</li>").join("")
+      : "<li>Belum ada ronde.</li>";
+  }
+
+  $("btn-mulai").onclick = mulaiRonde;
+  $("btn-lanjut").onclick = () => { idx++; if (idx < ronde.length) tampilSoal(); else tampilHasil(); };
+  $("btn-ulang").onclick = mulaiRonde;
+  $("btn-ganti").onclick = () => { $("layar-hasil").classList.add("hidden"); $("layar-mulai").classList.remove("hidden"); tampilkanStatistik(); };
+  $("btn-reset").onclick = () => { simpanData({ terbaik: 0, ronde: 0, riwayat: [] }); tampilHasil(); tampilkanStatistik(); };
+
+  gambarKategori();
+  tampilkanStatistik();
+}
+</script>
+</body>
+</html>

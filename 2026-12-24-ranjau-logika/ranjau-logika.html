@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ranjau Logika — Kreasi Harian 24 Des 2026</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;padding:16px;display:flex;flex-direction:column;align-items:center}
+  .label{font-size:11px;letter-spacing:2px;color:#fbbf24;border:1px solid #fbbf24;border-radius:999px;padding:3px 12px;margin-bottom:10px}
+  h1{font-size:28px;margin-bottom:4px}
+  .sub{color:#94a3b8;font-size:14px;margin-bottom:14px;text-align:center;max-width:420px}
+  .panel{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+  .stat{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:8px 16px;text-align:center;min-width:92px}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:11px;color:#94a3b8;letter-spacing:1px}
+  #board{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;width:min(94vw,414px)}
+  .cell{aspect-ratio:1;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-size:19px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .cell:active{background:#475569}
+  .cell.open{background:#0b1220;cursor:default}
+  .cell.mine{background:#7f1d1d}
+  .cell.boom{background:#dc2626}
+  .n1{color:#60a5fa}.n2{color:#4ade80}.n3{color:#f87171}.n4{color:#c084fc}
+  .n5{color:#fb923c}.n6{color:#2dd4bf}.n7{color:#f472b6}.n8{color:#e2e8f0}
+  .controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+  button.act{background:#2563eb;color:#fff;border:none;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  button.act.secondary{background:#1e293b;border:1px solid #475569;color:#e2e8f0}
+  button.act.on{background:#d97706}
+  #msg{margin-top:14px;font-size:16px;font-weight:700;min-height:24px;text-align:center}
+  .how{margin-top:10px;color:#94a3b8;font-size:13px;max-width:420px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="label">DATA DEMO / GAME ORISINAL</div>
+<h1>💣 Ranjau Logika</h1>
+<p class="sub">Papan 9×9, 10 ranjau tersembunyi. Klik pertama selalu aman. Angka = jumlah ranjau di 8 sel sekitarnya. Buka semua sel aman untuk menang!</p>
+<div class="panel">
+  <div class="stat"><b id="sisa">10</b><span>RANJAU</span></div>
+  <div class="stat"><b id="waktu">0</b><span>DETIK</span></div>
+  <div class="stat"><b id="terbaik">—</b><span>TERCEPAT</span></div>
+</div>
+<div id="board"></div>
+<div class="controls">
+  <button class="act secondary" id="btnTandai">🚩 Mode Tandai: Mati</button>
+  <button class="act" id="btnLagi">🔄 Main Lagi</button>
+</div>
+<div id="msg"></div>
+<p class="how">Cara main: ketuk sel untuk membuka. Aktifkan Mode Tandai (atau klik kanan) untuk memasang bendera di sel yang dicurigai ranjau. Sel kosong membuka area sekitarnya otomatis. Rekor waktu tercepat tersimpan di perangkat ini.</p>
+
+<script>
+"use strict";
+var UKURAN = 9, JUMLAH_RANJAU = 10;
+var KUNCI_REKOR = "ranjau-logika-terbaik";
+
+function idx(r, c) { return r * UKURAN + c; }
+function tetangga(r, c) {
+  var hasil = [];
+  for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+    if (dr === 0 && dc === 0) continue;
+    var nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < UKURAN && nc >= 0 && nc < UKURAN) hasil.push([nr, nc]);
+  }
+  return hasil;
+}
+function buatPapan() {
+  var sel = [];
+  for (var i = 0; i < UKURAN * UKURAN; i++)
+    sel.push({ ranjau: false, terbuka: false, bendera: false, angka: 0 });
+  return { sel: sel, mulai: false, selesai: false, menang: false, terbukaAman: 0, bendera: 0 };
+}
+// Letakkan ranjau acak, hindari sel klik pertama + 8 tetangganya. rng: fungsi 0..1 (untuk uji).
+function letakkanRanjau(papan, rAman, cAman, rng) {
+  rng = rng || Math.random;
+  var dilarang = {};
+  dilarang[idx(rAman, cAman)] = true;
+  tetangga(rAman, cAman).forEach(function (t) { dilarang[idx(t[0], t[1])] = true; });
+  var kandidat = [];
+  for (var i = 0; i < UKURAN * UKURAN; i++) if (!dilarang[i]) kandidat.push(i);
+  for (var k = 0; k < JUMLAH_RANJAU; k++) {
+    var j = k + Math.floor(rng() * (kandidat.length - k));
+    var tmp = kandidat[k]; kandidat[k] = kandidat[j]; kandidat[j] = tmp;
+    papan.sel[kandidat[k]].ranjau = true;
+  }
+  for (var r = 0; r < UKURAN; r++) for (var c = 0; c < UKURAN; c++) {
+    var n = 0;
+    tetangga(r, c).forEach(function (t) { if (papan.sel[idx(t[0], t[1])].ranjau) n++; });
+    papan.sel[idx(r, c)].angka = n;
+  }
+  papan.mulai = true;
+  return papan;
+}
+// Buka sel. Mengembalikan: "abaikan" | "aman" | "menang" | "kalah".
+function bukaSel(papan, r, c, rng) {
+  if (papan.selesai || r < 0 || r >= UKURAN || c < 0 || c >= UKURAN) return "abaikan";
+  var s = papan.sel[idx(r, c)];
+  if (s.terbuka || s.bendera) return "abaikan";
+  if (!papan.mulai) letakkanRanjau(papan, r, c, rng);
+  if (s.ranjau) {
+    s.terbuka = true; papan.selesai = true; papan.menang = false;
+    papan.sel.forEach(function (x) { if (x.ranjau) x.terbuka = true; });
+    return "kalah";
+  }
+  // flood fill area angka 0
+  var tumpukan = [[r, c]];
+  while (tumpukan.length) {
+    var kini = tumpukan.pop(), selKini = papan.sel[idx(kini[0], kini[1])];
+    if (selKini.terbuka || selKini.bendera || selKini.ranjau) continue;
+    selKini.terbuka = true; papan.terbukaAman++;
+    if (selKini.angka === 0)
+      tetangga(kini[0], kini[1]).forEach(function (t) { tumpukan.push(t); });
+  }
+  if (papan.terbukaAman === UKURAN * UKURAN - JUMLAH_RANJAU) {
+    papan.selesai = true; papan.menang = true;
+    return "menang";
+  }
+  return "aman";
+}
+// Pasang/lepas bendera. Mengembalikan true bila berubah.
+function tandaiSel(papan, r, c) {
+  if (papan.selesai || r < 0 || r >= UKURAN || c < 0 || c >= UKURAN) return false;
+  var s = papan.sel[idx(r, c)];
+  if (s.terbuka) return false;
+  s.bendera = !s.bendera;
+  papan.bendera += s.bendera ? 1 : -1;
+  return true;
+}
+function sisaRanjau(papan) { return JUMLAH_RANJAU - papan.bendera; }
+// Rekor: terima hanya bila belum ada atau lebih cepat. Mengembalikan rekor akhir (atau null bila tak valid).
+function rekorBaru(rekorLama, detik) {
+  if (typeof detik !== "number" || !isFinite(detik) || detik < 0) return rekorLama;
+  if (rekorLama === null || rekorLama === undefined || detik < rekorLama) return detik;
+  return rekorLama;
+}
+function bacaRekor(teks) {
+  if (teks === null || teks === undefined) return null;
+  var n = Number(teks);
+  return (isFinite(n) && n >= 0 && String(teks).trim() !== "") ? n : null;
+}
+
+if (typeof document !== "undefined") {
+  var papan = buatPapan(), modeTandai = false, detik = 0, timer = null;
+  var elBoard = document.getElementById("board"), elSisa = document.getElementById("sisa"),
+      elWaktu = document.getElementById("waktu"), elTerbaik = document.getElementById("terbaik"),
+      elMsg = document.getElementById("msg"), btnTandai = document.getElementById("btnTandai");
+  var rekor = null;
+  try { rekor = bacaRekor(localStorage.getItem(KUNCI_REKOR)); } catch (e) { rekor = null; }
+
+  function gambar() {
+    elSisa.textContent = sisaRanjau(papan);
+    elWaktu.textContent = detik;
+    elTerbaik.textContent = (rekor === null ? "—" : rekor + " dtk");
+    elBoard.innerHTML = "";
+    for (var r = 0; r < UKURAN; r++) for (var c = 0; c < UKURAN; c++) {
+      (function (r, c) {
+        var s = papan.sel[idx(r, c)], b = document.createElement("button");
+        b.className = "cell";
+        if (s.terbuka && s.ranjau) { b.classList.add("mine"); b.textContent = "💣"; }
+        else if (s.terbuka) {
+          b.classList.add("open");
+          if (s.angka > 0) { b.textContent = s.angka; b.classList.add("n" + s.angka); }
+        } else if (s.bendera) b.textContent = "🚩";
+        b.addEventListener("click", function () { klik(r, c); });
+        b.addEventListener("contextmenu", function (e) { e.preventDefault(); if (tandaiSel(papan, r, c)) gambar(); });
+        elBoard.appendChild(b);
+      })(r, c);
+    }
+  }
+  function mulaiTimer() {
+    if (timer) return;
+    timer = setInterval(function () { detik++; elWaktu.textContent = detik; }, 1000);
+  }
+  function berhentiTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function klik(r, c) {
+    if (modeTandai) { if (tandaiSel(papan, r, c)) gambar(); return; }
+    var hasil = bukaSel(papan, r, c);
+    if (hasil === "abaikan") return;
+    mulaiTimer();
+    if (hasil === "menang") {
+      berhentiTimer();
+      var baru = rekorBaru(rekor, detik);
+      elMsg.textContent = "🎉 Menang dalam " + detik + " detik!" + (baru !== rekor ? " Rekor baru!" : "");
+      rekor = baru;
+      try { localStorage.setItem(KUNCI_REKOR, String(rekor)); } catch (e) {}
+    } else if (hasil === "kalah") {
+      berhentiTimer();
+      elMsg.textContent = "💥 Kena ranjau! Semua ranjau ditampilkan. Coba lagi ya.";
+    }
+    gambar();
+  }
+  btnTandai.addEventListener("click", function () {
+    modeTandai = !modeTandai;
+    btnTandai.textContent = "🚩 Mode Tandai: " + (modeTandai ? "Aktif" : "Mati");
+    btnTandai.classList.toggle("on", modeTandai);
+  });
+  document.getElementById("btnLagi").addEventListener("click", function () {
+    papan = buatPapan(); detik = 0; berhentiTimer(); elMsg.textContent = "";
+    gambar();
+  });
+  gambar();
+}
+</script>
+</body>
+</html>

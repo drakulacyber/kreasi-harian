@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pelacak Kebiasaan Harian</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus agar tampilan rapi di semua perangkat */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Efek transisi halus untuk tombol centang */
+        .check-cell {
+            transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .check-cell:active {
+            transform: scale(0.88);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header & Banner DATA DEMO -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <!-- Ikon Centang Kalender (SVG inline) -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Pelacak Kebiasaan Harian</h1>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            DATA DEMO
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">Data fiktif tersimpan otomatis di browser Anda (localStorage).</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cepat Header -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button id="btn-new-week" type="button"
+                    class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"></path>
+                    </svg>
+                    Minggu Baru
+                </button>
+                <button id="btn-restore-demo" type="button"
+                    class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"></path>
+                    </svg>
+                    Kembalikan Data Demo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama (Satu Layar Terpadu) -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex-1 space-y-4">
+
+        <!-- Notifikasi Toast Inline (Pengganti alert) -->
+        <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-4 sm:px-0"></div>
+
+        <!-- Ringkasan Statistik Minggu Ini -->
+        <section aria-label="Ringkasan Minggu Ini" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Kartu 1: Persen Penyelesaian -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Penyelesaian Minggu Ini</span>
+                    <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"></path>
+                        </svg>
+                    </span>
+                </div>
+                <div class="mt-2">
+                    <div class="flex items-baseline gap-2">
+                        <span id="stat-percent" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0%</span>
+                        <span class="text-xs text-slate-500">dari total target</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                        <div id="stat-percent-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 2: Tanda Selesai / Total Target -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Tanda Selesai / Target</span>
+                    <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </span>
+                </div>
+                <div class="mt-2">
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="stat-done" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-lg font-bold text-slate-400">/</span>
+                        <span id="stat-target" class="text-lg font-bold text-slate-600">0</span>
+                    </div>
+                    <p id="stat-habits-count" class="text-xs text-slate-500 mt-1.5">4 kebiasaan aktif</p>
+                </div>
+            </div>
+
+            <!-- Kartu 3: Kebiasaan Terbaik Minggu Ini -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Kebiasaan Terbaik</span>
+                    <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111a.563.563 0 00.475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 00-.182.557l1.285 5.385a.562.562 0 01-.84.61l-4.725-2.885a.563.563 0 00-.586 0L6.982 20.54a.562.562 0 01-.84-.61l1.285-5.386a.562.562 0 00-.182-.557l-4.204-3.602a.563.563 0 01.321-.988l5.518-.442a.563.563 0 00.475-.345L11.48 3.5z"></path>
+                        </svg>
+                    </span>
+                </div>
+                <div class="mt-2">
+                    <p id="stat-best-name" class="text-base sm:text-lg font-bold text-slate-900 truncate">-</p>
+                    <p id="stat-best-detail" class="text-xs text-slate-500 mt-1">Belum ada data selesai</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabel / Grid 7 Hari + Bilah Progres -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Jadwal 7 Hari (Senin – Minggu)</h2>
+                    <p class="text-xs text-slate-500">Klik atau ketuk kotak hari untuk menandai selesai atau belum selesai.</p>
+                </div>
+                <span class="text-[11px] font-medium text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
+                    Geser tabel ke samping di layar kecil →
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[680px] border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="text-left py-3 px-4 w-[240px]">Kebiasaan & Progres</th>
+                            <th class="py-3 px-1.5 text-center w-14">Sen</th>
+                            <th class="py-3 px-1.5 text-center w-14">Sel</th>
+                            <th class="py-3 px-1.5 text-center w-14">Rab</th>
+                            <th class="py-3 px-1.5 text-center w-14">Kam</th>
+                            <th class="py-3 px-1.5 text-center w-14">Jum</th>
+                            <th class="py-3 px-1.5 text-center w-14">Sab</th>
+                            <th class="py-3 px-1.5 text-center w-14">Min</th>
+                            <th class="py-3 px-3 text-center w-24">Status</th>
+                            <th class="py-3 px-3 text-center w-14">Hapus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="habits-tbody" class="divide-y divide-slate-100">
+                        <!-- Baris kebiasaan dirender melalui JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- State Kosong jika semua kebiasaan dihapus -->
+            <div id="empty-state" class="hidden py-10 px-4 text-center">
+                <p class="text-sm font-semibold text-slate-700">Belum ada kebiasaan yang dilacak.</p>
+                <p class="text-xs text-slate-500 mt-1">Tambahkan kebiasaan baru pada formulir di bawah atau klik "Kembalikan Data Demo".</p>
+            </div>
+        </section>
+
+        <!-- Form Tambah Kebiasaan Baru -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Tambah Kebiasaan Baru</h2>
+            <form id="add-habit-form" novalidate class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+                <div class="w-full sm:flex-1">
+                    <label for="habit-name-input" class="block text-xs font-semibold text-slate-600 mb-1">
+                        Nama Kebiasaan <span class="text-rose-500">*</span> <span class="font-normal text-slate-400">(maks. 50 huruf)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="habit-name-input"
+                        maxlength="50"
+                        placeholder="Contoh: Minum air putih 2 liter"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+                    >
+                    <div class="flex justify-between items-center mt-1 min-h-[16px]">
+                        <p id="form-error" class="text-xs font-medium text-rose-600 hidden"></p>
+                        <span id="char-count" class="text-[11px] text-slate-400 ml-auto">0/50</span>
+                    </div>
+                </div>
+
+                <div class="w-full sm:w-44 shrink-0">
+                    <label for="habit-target-input" class="block text-xs font-semibold text-slate-600 mb-1">
+                        Target / Minggu (1–7 hari)
+                    </label>
+                    <select
+                        id="habit-target-input"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+                    >
+                        <option value="1">1 hari / minggu</option>
+                        <option value="2">2 hari / minggu</option>
+                        <option value="3">3 hari / minggu</option>
+                        <option value="4">4 hari / minggu</option>
+                        <option value="5" selected>5 hari / minggu</option>
+                        <option value="6">6 hari / minggu</option>
+                        <option value="7">7 hari / minggu</option>
+                    </select>
+                    <div class="min-h-[16px] mt-1"></div>
+                </div>
+
+                <div class="w-full sm:w-auto shrink-0">
+                    <button
+                        type="submit"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 rounded-xl shadow-sm transition"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
+                        </svg>
+                        Tambah
+                    </button>
+                    <div class="hidden sm:block min-h-[16px] mt-1"></div>
+                </div>
+            </form>
+        </section>
+
+        <footer class="text-center text-[11px] text-slate-400 pb-4">
+            Aplikasi demo dengan data fiktif • Tidak ada data pribadi yang dikirim ke server • Pelacak Kebiasaan Harian
+        </footer>
+    </main>
+
+    <!-- Modal Konfirmasi Kustom (Pengganti confirm() bawaan browser) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 transform transition-all">
+            <h3 id="modal-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+            <p id="modal-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed">Apakah Anda yakin?</p>
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button id="modal-cancel-btn" type="button"
+                    class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                    Batal
+                </button>
+                <button id="modal-confirm-btn" type="button"
+                    class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Kunci penyimpanan localStorage
+        const STORAGE_KEY = 'pelacak_kebiasaan_harian_v1';
+
+        // Label hari dalam seminggu (Senin sampai Minggu)
+        const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+        // 4 Kebiasaan Demo Awal dengan data fiktif yang realistis
+        function getDefaultDemoData() {
+            return [
+                {
+                    id: 'demo-1',
+                    name: 'Bangun pagi',
+                    target: 5,
+                    days: [true, true, true, true, true, false, false] // 5/5 (Tercapai)
+                },
+                {
+                    id: 'demo-2',
+                    name: 'Olahraga ringan 15 menit',
+                    target: 5,
+                    days: [true, false, true, true, false, false, false] // 3/5 (Belum)
+                },
+                {
+                    id: 'demo-3',
+                    name: 'Baca 10 halaman',
+                    target: 5,
+                    days: [true, true, false, true, true, false, false] // 4/5 (Belum)
+                },
+                {
+                    id: 'demo-4',
+                    name: 'Tanpa minuman manis',
+                    target: 5,
+                    days: [true, true, true, false, true, false, false] // 4/5 (Belum)
+                }
+            ];
+        }
+
+        // State aplikasi
+        let habits = [];
+        let pendingConfirmAction = null;
+
+        // Referensi elemen DOM
+        const tbody = document.getElementById('habits-tbody');
+        const emptyState = document.getElementById('empty-state');
+        const statPercent = document.getElementById('stat-percent');
+        const statPercentBar = document.getElementById('stat-percent-bar');
+        const statDone = document.getElementById('stat-done');
+        const statTarget = document.getElementById('stat-target');
+        const statHabitsCount = document.getElementById('stat-habits-count');
+        const statBestName = document.getElementById('stat-best-name');
+        const statBestDetail = document.getElementById('stat-best-detail');
+
+        const addHabitForm = document.getElementById('add-habit-form');
+        const habitNameInput = document.getElementById('habit-name-input');
+        const habitTargetInput = document.getElementById('habit-target-input');
+        const formError = document.getElementById('form-error');
+        const charCount = document.getElementById('char-count');
+
+        const btnNewWeek = document.getElementById('btn-new-week');
+        const btnRestoreDemo = document.getElementById('btn-restore-demo');
+
+        const confirmModal = document.getElementById('confirm-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+        const toastContainer = document.getElementById('toast-container');
+
+        /**
+         * Memuat data dari localStorage atau menggunakan data demo awal jika belum ada.
+         */
+        function loadHabits() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    habits = getDefaultDemoData();
+                    saveHabits();
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    habits = parsed;
+                } else {
+                    habits = getDefaultDemoData();
+                    saveHabits();
+                }
+            } catch (e) {
+                console.error('Gagal membaca localStorage:', e);
+                habits = getDefaultDemoData();
+            }
+        }
+
+        /**
+         * Menyimpan data kebiasaan saat ini ke localStorage.
+         */
+        function saveHabits() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        /**
+         * Menampilkan notifikasi toast sementara di pojok kanan bawah.
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const colorClass = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'info'
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-emerald-600 text-white';
+
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2 ${colorClass}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        /**
+         * Membuka modal konfirmasi kustom.
+         */
+        function openConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', confirmClass = 'bg-rose-600 hover:bg-rose-700', onConfirm }) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalConfirmBtn.textContent = confirmText;
+            modalConfirmBtn.className = `px-4 py-2 text-xs font-semibold rounded-xl text-white shadow-sm transition ${confirmClass}`;
+            pendingConfirmAction = onConfirm;
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        }
+
+        /**
+         * Menutup modal konfirmasi kustom.
+         */
+        function closeConfirmModal() {
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+            pendingConfirmAction = null;
+        }
+
+        /**
+         * Menghitung statistik mingguan dan memperbarui kartu ringkasan di atas.
+         */
+        function renderSummary() {
+            const totalTarget = habits.reduce((sum, h) => sum + Number(h.target || 0), 0);
+            const totalDone = habits.reduce((sum, h) => sum + h.days.filter(Boolean).length, 0);
+
+            // Persentase penyelesaian minggu ini
+            const percent = totalTarget > 0 ? Math.min(100, Math.round((totalDone / totalTarget) * 100)) : 0;
+
+            statPercent.textContent = `${percent}%`;
+            statPercentBar.style.width = `${percent}%`;
+            statDone.textContent = totalDone;
+            statTarget.textContent = totalTarget;
+            statHabitsCount.textContent = `${habits.length} kebiasaan aktif`;
+
+            // Mencari kebiasaan terbaik minggu ini (berdasarkan rasio selesai/target lalu jumlah selesai)
+            if (habits.length === 0 || totalDone === 0) {
+                statBestName.textContent = '-';
+                statBestDetail.textContent = 'Belum ada tanda selesai minggu ini';
+            } else {
+                const best = [...habits].sort((a, b) => {
+                    const doneA = a.days.filter(Boolean).length;
+                    const doneB = b.days.filter(Boolean).length;
+                    const ratioA = doneA / (a.target || 1);
+                    const ratioB = doneB / (b.target || 1);
+                    if (ratioB !== ratioA) return ratioB - ratioA;
+                    return doneB - doneA;
+                })[0];
+
+                const bestDone = best.days.filter(Boolean).length;
+                const bestPct = Math.round((bestDone / best.target) * 100);
+                statBestName.textContent = best.name;
+                statBestDetail.textContent = `${bestDone}/${best.target} hari (${Math.min(100, bestPct)}%)`;
+            }
+        }
+
+        /**
+         * Merender tabel/grid 7 hari beserta bilah progres per kebiasaan.
+         */
+        function renderHabits() {
+            tbody.innerHTML = '';
+
+            if (habits.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            habits.forEach((habit) => {
+                const doneCount = habit.days.filter(Boolean).length;
+                const isAchieved = doneCount >= habit.target;
+                const progressPct = Math.min(100, Math.round((doneCount / habit.target) * 100));
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/70 transition-colors';
+
+                // Kolom 1: Nama Kebiasaan & Bilah Progres
+                const tdName = document.createElement('td');
+                tdName.className = 'py-3 px-4 align-middle';
+                tdName.innerHTML = `
+                    <div class="font-semibold text-sm text-slate-900 leading-snug break-words">${escapeHtml(habit.name)}</div>
+                    <div class="mt-1.5 flex items-center gap-2">
+                        <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300 ${isAchieved ? 'bg-emerald-500' : 'bg-blue-500'}" style="width: ${progressPct}%"></div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-500 tabular-nums shrink-0">${doneCount}/${habit.target}</span>
+                    </div>
+                `;
+                tr.appendChild(tdName);
+
+                // Kolom 2–8: 7 Hari (Senin - Minggu)
+                habit.days.forEach((isDone, dayIndex) => {
+                    const tdDay = document.createElement('td');
+                    tdDay.className = 'py-3 px-1.5 text-center align-middle';
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('aria-label', `${habit.name} hari ${DAYS[dayIndex]}: ${isDone ? 'Selesai' : 'Belum selesai'}`);
+                    btn.setAttribute('aria-pressed', String(isDone));
+                    btn.className = `check-cell w-9 h-9 mx-auto rounded-xl border flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                        isDone
+                            ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm hover:bg-emerald-600'
+                            : 'bg-white border-slate-200 text-transparent hover:border-emerald-300 hover:bg-emerald-50/50'
+                    }`;
+                    btn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"></path>
+                        </svg>
+                    `;
+
+                    btn.addEventListener('click', () => {
+                        toggleDay(habit.id, dayIndex);
+                    });
+
+                    tdDay.appendChild(btn);
+                    tr.appendChild(tdDay);
+                });
+
+                // Kolom 9: Badge Status Tercapai / Belum
+                const tdStatus = document.createElement('td');
+                tdStatus.className = 'py-3 px-3 text-center align-middle';
+                tdStatus.innerHTML = isAchieved
+                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Tercapai</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Belum</span>`;
+                tr.appendChild(tdStatus);
+
+                // Kolom 10: Tombol Hapus
+                const tdDelete = document.createElement('td');
+                tdDelete.className = 'py-3 px-3 text-center align-middle';
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.title = `Hapus "${habit.name}"`;
+                delBtn.setAttribute('aria-label', `Hapus kebiasaan ${habit.name}`);
+                delBtn.className = 'p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition';
+                delBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"></path>
+                    </svg>
+                `;
+                delBtn.addEventListener('click', () => {
+                    openConfirmModal({
+                        title: 'Hapus Kebiasaan?',
+                        message: `Apakah Anda yakin ingin menghapus "${habit.name}" dari daftar kebiasaan minggu ini?`,
+                        confirmText: 'Hapus',
+                        onConfirm: () => {
+                            habits = habits.filter((h) => h.id !== habit.id);
+                            saveHabits();
+                            renderAll();
+                            showToast('Kebiasaan berhasil dihapus.', 'info');
+                        }
+                    });
+                });
+                tdDelete.appendChild(delBtn);
+                tr.appendChild(tdDelete);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        /**
+         * Mengubah status selesai/belum selesai pada satu sel hari.
+         */
+        function toggleDay(habitId, dayIndex) {
+            const habit = habits.find((h) => h.id === habitId);
+            if (!habit) return;
+            habit.days[dayIndex] = !habit.days[dayIndex];
+            saveHabits();
+            renderAll();
+        }
+
+        /**
+         * Merender ulang ringkasan dan tabel.
+         */
+        function renderAll() {
+            renderSummary();
+            renderHabits();
+        }
+
+        /**
+         * Mencegah injeksi HTML pada teks input pengguna.
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Hitung karakter saat mengetik nama kebiasaan
+        habitNameInput.addEventListener('input', () => {
+            const len = habitNameInput.value.length;
+            charCount.textContent = `${len}/50`;
+            if (habitNameInput.value.trim().length > 0) {
+                formError.classList.add('hidden');
+                habitNameInput.classList.remove('border-rose-400', 'ring-rose-500/20');
+            }
+        });
+
+        // Submit Form Tambah Kebiasaan
+        addHabitForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const rawName = habitNameInput.value.trim();
+            const target = parseInt(habitTargetInput.value, 10);
+
+            if (!rawName) {
+                formError.textContent = 'Nama kebiasaan wajib diisi.';
+                formError.classList.remove('hidden');
+                habitNameInput.classList.add('border-rose-400');
+                habitNameInput.focus();
+                return;
+            }
+
+            if (rawName.length > 50) {
+                formError.textContent = 'Nama kebiasaan maksimal 50 huruf.';
+                formError.classList.remove('hidden');
+                habitNameInput.focus();
+                return;
+            }
+
+            if (isNaN(target) || target < 1 || target > 7) {
+                formError.textContent = 'Target harus antara 1 sampai 7 hari.';
+                formError.classList.remove('hidden');
+                return;
+            }
+
+            const newHabit = {
+                id: `habit-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                name: rawName,
+                target,
+                days: [false, false, false, false, false, false, false]
+            };
+
+            habits.push(newHabit);
+            saveHabits();
+            renderAll();
+
+            // Reset form
+            habitNameInput.value = '';
+            habitTargetInput.value = '5';
+            charCount.textContent = '0/50';
+            formError.classList.add('hidden');
+            habitNameInput.classList.remove('border-rose-400');
+
+            showToast(`"${newHabit.name}" berhasil ditambahkan!`);
+        });
+
+        // Tombol "Minggu Baru" (mengosongkan semua tanda centang dengan konfirmasi)
+        btnNewWeek.addEventListener('click', () => {
+            if (habits.length === 0) {
+                showToast('Tidak ada kebiasaan untuk dikosongkan.', 'info');
+                return;
+            }
+            openConfirmModal({
+                title: 'Mulai Minggu Baru?',
+                message: 'Semua tanda selesai dari Senin sampai Minggu akan dikosongkan. Daftar kebiasaan Anda tetap tersimpan.',
+                confirmText: 'Kosongkan Tanda',
+                confirmClass: 'bg-slate-800 hover:bg-slate-900',
+                onConfirm: () => {
+                    habits = habits.map((h) => ({
+                        ...h,
+                        days: [false, false, false, false, false, false, false]
+                    }));
+                    saveHabits();
+                    renderAll();
+                    showToast('Semua tanda minggu ini telah dikosongkan.', 'info');
+                }
+            });
+        });
+
+        // Tombol "Kembalikan Data Demo"
+        btnRestoreDemo.addEventListener('click', () => {
+            openConfirmModal({
+                title: 'Kembalikan Data Demo?',
+                message: 'Daftar kebiasaan saat ini akan diganti kembali dengan 4 kebiasaan demo awal beserta data fiktifnya.',
+                confirmText: 'Kembalikan',
+                confirmClass: 'bg-amber-600 hover:bg-amber-700',
+                onConfirm: () => {
+                    habits = getDefaultDemoData();
+                    saveHabits();
+                    renderAll();
+                    showToast('Data demo berhasil dikembalikan!');
+                }
+            });
+        });
+
+        // Event tombol modal konfirmasi
+        modalCancelBtn.addEventListener('click', closeConfirmModal);
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeConfirmModal();
+        });
+        modalConfirmBtn.addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') {
+                pendingConfirmAction();
+            }
+            closeConfirmModal();
+        });
+
+        // Inisialisasi aplikasi saat halaman dimuat
+        loadHabits();
+        renderAll();
+    </script>
+</body>
+</html>

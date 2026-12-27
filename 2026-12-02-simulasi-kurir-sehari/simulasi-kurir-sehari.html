@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Kurir Sehari</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f4f7; color: #1c2430; padding: 14px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 2px; }
+  .sub { color: #5b6b7c; font-size: 13px; margin-bottom: 14px; }
+  .demo { background: #fff3cd; border: 1px solid #e6c65a; color: #7a5b00; font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 14px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 12px; }
+  .card .label { font-size: 12px; color: #5b6b7c; }
+  .card .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .card .note { font-size: 12px; color: #5b6b7c; margin-top: 2px; }
+  .bar { height: 10px; background: #e4e9ef; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: #2e9e5b; border-radius: 6px; }
+  .bar.low > div { background: #d64545; }
+  .section { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+  .section h2 { font-size: 16px; margin-bottom: 10px; }
+  .order { border: 1px solid #dde3ea; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .order:last-child { margin-bottom: 0; }
+  .order .title { font-weight: 700; }
+  .order .meta { font-size: 13px; color: #5b6b7c; margin: 4px 0 8px; line-height: 1.5; }
+  .order .meta .late { color: #c0392b; font-weight: 700; }
+  button { font: inherit; cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: #1f6feb; color: #fff; }
+  .btn-green { background: #2e9e5b; color: #fff; }
+  .btn-ghost { background: #eef1f4; color: #1c2430; }
+  .btn-danger { background: #d64545; color: #fff; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .log { list-style: none; max-height: 180px; overflow-y: auto; font-size: 13px; line-height: 1.6; }
+  .log li { border-bottom: 1px dashed #e4e9ef; padding: 4px 0; }
+  .log li:last-child { border-bottom: none; }
+  .empty { color: #5b6b7c; font-size: 13px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal .box { background: #fff; border-radius: 12px; padding: 20px; max-width: 420px; width: 100%; text-align: center; }
+  .modal h2 { font-size: 20px; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: #5b6b7c; line-height: 1.6; margin-bottom: 6px; }
+  .modal .big { font-size: 26px; font-weight: 800; color: #1c2430; margin: 8px 0; }
+  .hidden { display: none !important; }
+  .footer { font-size: 12px; color: #8a97a5; text-align: center; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>🛵 Simulasi Kurir Sehari</h1>
+<p class="sub">Antar paket dari jam 07:00 sampai 21:00. Jaga bensin, kejar target untung Rp250.000.</p>
+<div class="demo">⚠️ DATA DEMO / FIKTIF — semua nama, alamat, dan angka di aplikasi ini hanya contoh, bukan data sungguhan.</div>
+
+<div class="cards">
+  <div class="card"><div class="label">🕖 Jam</div><div class="value" id="jam">07:00</div><div class="note" id="sisaWaktu">14 jam lagi sampai 21:00</div></div>
+  <div class="card"><div class="label">💰 Saldo</div><div class="value" id="saldo">Rp50.000</div><div class="note" id="target">Target: Rp250.000</div></div>
+  <div class="card"><div class="label">⛽ Bensin</div><div class="value" id="bensin">100%</div><div class="bar" id="barBensin"><div style="width:100%"></div></div></div>
+  <div class="card"><div class="label">📦 Order selesai</div><div class="value" id="selesai">0</div><div class="note" id="ringkas">Penghasilan Rp0 · Jarak 0 km</div></div>
+</div>
+
+<div class="section">
+  <h2>📋 Order Tersedia</h2>
+  <div id="daftarOrder"></div>
+</div>
+
+<div class="section hidden" id="orderAktifBox">
+  <h2>🚚 Order yang Diantar</h2>
+  <div id="orderAktif"></div>
+</div>
+
+<div class="actions">
+  <button class="btn-green" id="btnBensin">⛽ Isi Bensin (Rp15.000 / +50%)</button>
+  <button class="btn-ghost" id="btnTunggu">⏳ Tunggu 30 menit</button>
+  <button class="btn-ghost" id="btnAkhiri">🌙 Akhiri Hari (lompat ke 21:00)</button>
+  <button class="btn-danger" id="btnReset">🔄 Hari Baru</button>
+</div>
+
+<div class="section">
+  <h2>📝 Log Aktivitas</h2>
+  <ul class="log" id="log"></ul>
+</div>
+
+<div class="modal hidden" id="modalAkhir">
+  <div class="box">
+    <h2 id="judulAkhir">Hari Selesai</h2>
+    <p id="pesanAkhir"></p>
+    <div class="big" id="saldoAkhir"></div>
+    <p id="statAkhir"></p>
+    <button class="btn-primary" id="btnMainLagi">Main Lagi Besok</button>
+  </div>
+</div>
+
+<p class="footer">Satu file HTML mandiri · tanpa internet · tanpa musik · skor terbaik tersimpan di perangkat ini.</p>
+
+<script>
+/* ===== Logika murni (bisa diuji di Node tanpa DOM) ===== */
+var JAM_MULAI = 7 * 60;      // 07:00 dalam menit
+var JAM_AKHIR = 21 * 60;     // 21:00 dalam menit
+var SALDO_AWAL = 50000;
+var TARGET_SALDO = 250000;
+var HARGA_BENSIN = 15000;    // per +50%
+var BENSIN_PER_KM = 2;       // % bensin per km
+var MENIT_PER_KM = 5;        // menit tempuh per km
+var BAYARAN_DASAR = 8000;
+var BAYARAN_PER_KM = 2500;
+var DENDA_TERLAMBAT = 0.30;  // potongan 30% kalau lewat deadline
+var BIAYA_BAN_BOCOR = 25000;
+
+var NAMA_PAKET = ["Paket Baju", "Paket Makanan", "Paket Dokumen", "Paket Elektronik", "Paket Obat", "Paket Buku", "Paket Sepatu", "Paket Mainan"];
+var ALAMAT_FIKTIF = ["Jl. Merdeka No. 12", "Jl. Sudirman No. 45", "Jl. Pettarani No. 8", "Jl. Veteran No. 23", "Jl. Perintis No. 67", "Jl. Toddopuli No. 31", "Jl. Landak No. 19", "Jl. Bawakaraeng No. 54"];
+
+function acakBilangan(rng, min, maks) { return min + Math.floor(rng() * (maks - min + 1)); }
+
+function buatOrder(rng, jamSekarang) {
+  var jarak = acakBilangan(rng, 2, 10);
+  var nama = NAMA_PAKET[acakBilangan(rng, 0, NAMA_PAKET.length - 1)];
+  var alamat = ALAMAT_FIKTIF[acakBilangan(rng, 0, ALAMAT_FIKTIF.length - 1)];
+  var tenggat = jamSekarang + acakBilangan(rng, 60, 180);
+  return {
+    id: "ORD-" + Math.floor(rng() * 9000 + 1000),
+    nama: nama, alamat: alamat, jarak: jarak,
+    bayaran: BAYARAN_DASAR + BAYARAN_PER_KM * jarak,
+    deadline: tenggat
+  };
+}
+
+function hitungWaktuTempuh(jarakKm) { return jarakKm * MENIT_PER_KM; }
+function hitungBensinDipakai(jarakKm) { return jarakKm * BENSIN_PER_KM; }
+
+function formatJam(menit) {
+  var j = Math.floor(menit / 60), m = menit % 60;
+  return (j < 10 ? "0" : "") + j + ":" + (m < 10 ? "0" : "") + m;
+}
+function formatRupiah(n) { return "Rp" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+
+/* Tentukan kejadian acak saat mengantar. rng dipisah supaya bisa diuji deterministik. */
+function tentukanKejadian(rng) {
+  var r = rng();
+  if (r < 0.15) return { jenis: "macet", menitTambahan: 20, biaya: 0, tip: 0, teks: "Macet di jalan! +20 menit." };
+  if (r < 0.28) return { jenis: "hujan", menitTambahan: 15, biaya: 0, tip: 0, teks: "Hujan deras, jalan pelan. +15 menit." };
+  if (r < 0.36) return { jenis: "ban", menitTambahan: 30, biaya: BIAYA_BAN_BOCOR, tip: 0, teks: "Ban bocor! Tambal ban Rp25.000, +30 menit." };
+  if (r < 0.48) return { jenis: "tip", menitTambahan: 0, biaya: 0, tip: 5000, teks: "Pelanggan senang, kasih tip Rp5.000!" };
+  return { jenis: "lancar", menitTambahan: 0, biaya: 0, tip: 0, teks: "Perjalanan lancar." };
+}
+
+function antarOrder(state, order, rng) {
+  var waktu = hitungWaktuTempuh(order.jarak);
+  var bensin = hitungBensinDipakai(order.jarak);
+  if (state.bensin < bensin) return { ok: false, alasan: "Bensin tidak cukup (" + state.bensin + "%). Isi bensin dulu." };
+  var kejadian = tentukanKejadian(rng);
+  var jamTiba = state.jam + waktu + kejadian.menitTambahan;
+  var terlambat = jamTiba > order.deadline;
+  var bayaran = terlambat ? Math.round(order.bayaran * (1 - DENDA_TERLAMBAT)) : order.bayaran;
+  state.jam = jamTiba;
+  state.bensin = Math.max(0, state.bensin - bensin);
+  state.saldo = state.saldo - kejadian.biaya + bayaran + kejadian.tip;
+  state.selesai += 1;
+  state.penghasilan += bayaran + kejadian.tip;
+  state.pengeluaran += kejadian.biaya;
+  state.jarak += order.jarak;
+  return { ok: true, kejadian: kejadian, bayaran: bayaran, terlambat: terlambat, jamTiba: jamTiba };
+}
+
+function isiBensin(state) {
+  if (state.saldo < HARGA_BENSIN) return { ok: false, alasan: "Saldo tidak cukup untuk isi bensin." };
+  if (state.bensin >= 100) return { ok: false, alasan: "Bensin sudah penuh." };
+  state.saldo -= HARGA_BENSIN;
+  state.pengeluaran += HARGA_BENSIN;
+  state.bensin = Math.min(100, state.bensin + 50);
+  return { ok: true };
+}
+
+function cekAkhirHari(state) {
+  if (state.jam < JAM_AKHIR) return null;
+  var menang = state.saldo >= TARGET_SALDO;
+  return {
+    menang: menang,
+    judul: menang ? "🎉 TARGET TERCAPAI!" : "🌙 Hari Selesai",
+    pesan: menang
+      ? "Hebat! Kamu berhasil mengumpulkan untung sampai target sebelum jam 21:00."
+      : "Jam sudah 21:00. Target Rp250.000 belum tercapai — coba strategi lain besok (ambil order jarak dekat yang bayarannya cepat, dan isi bensin sebelum habis)."
+  };
+}
+
+function cekBangkrut(state) {
+  return state.saldo < HARGA_BENSIN && state.bensin < BENSIN_PER_KM * 2 && state.orderAktif == null && state.orders.length === 0;
+}
+
+function buatStateAwal(rng) {
+  var orders = [];
+  for (var i = 0; i < 3; i++) orders.push(buatOrder(rng, JAM_MULAI));
+  return { jam: JAM_MULAI, saldo: SALDO_AWAL, bensin: 100, selesai: 0, penghasilan: 0, pengeluaran: 0, jarak: 0, orders: orders, orderAktif: null, log: [], berakhir: false };
+}
+
+/* ===== UI (hanya jalan di browser) ===== */
+if (typeof document !== "undefined" && document.getElementById) {
+  var state = null;
+  var skorTerbaik = 0;
+  try { skorTerbaik = parseInt(localStorage.getItem("kurir-skor-terbaik") || "0", 10) || 0; } catch (e) {}
+
+  function simpanSkor() {
+    if (state.saldo > skorTerbaik) {
+      skorTerbaik = state.saldo;
+      try { localStorage.setItem("kurir-skor-terbaik", String(skorTerbaik)); } catch (e) {}
+    }
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function tambahLog(teks) {
+    state.log.unshift(formatJam(state.jam) + " — " + teks);
+    if (state.log.length > 40) state.log.length = 40;
+  }
+
+  function render() {
+    el("jam").textContent = formatJam(state.jam);
+    var sisa = Math.max(0, JAM_AKHIR - state.jam);
+    el("sisaWaktu").textContent = Math.floor(sisa / 60) + " jam " + (sisa % 60) + " menit lagi sampai 21:00";
+    el("saldo").textContent = formatRupiah(state.saldo);
+    el("target").textContent = "Target: " + formatRupiah(TARGET_SALDO) + (skorTerbaik ? " · Terbaik: " + formatRupiah(skorTerbaik) : "");
+    el("bensin").textContent = state.bensin + "%";
+    var bar = el("barBensin");
+    bar.firstElementChild.style.width = state.bensin + "%";
+    bar.className = "bar" + (state.bensin <= 20 ? " low" : "");
+    el("selesai").textContent = state.selesai;
+    el("ringkas").textContent = "Penghasilan " + formatRupiah(state.penghasilan) + " · Jarak " + state.jarak + " km";
+
+    var daftar = el("daftarOrder");
+    daftar.innerHTML = "";
+    if (state.orders.length === 0) {
+      daftar.innerHTML = '<p class="empty">Tidak ada order saat ini. Tunggu sebentar — order baru akan muncul.</p>';
+    }
+    state.orders.forEach(function (o) {
+      var div = document.createElement("div");
+      div.className = "order";
+      var telat = state.jam + hitungWaktuTempuh(o.jarak) > o.deadline;
+      div.innerHTML = '<div class="title">' + o.nama + ' · ' + o.id + '</div>' +
+        '<div class="meta">📍 ' + o.alamat + '<br>🛣️ ' + o.jarak + ' km · 💰 ' + formatRupiah(o.bayaran) +
+        ' · ⏰ deadline ' + formatJam(o.deadline) +
+        (telat ? ' <span class="late">(berisiko telat!)</span>' : '') + '</div>';
+      var btn = document.createElement("button");
+      btn.className = "btn-primary";
+      btn.textContent = "Ambil Order";
+      btn.disabled = state.berakhir || state.orderAktif != null;
+      btn.onclick = function () { ambilOrder(o.id); };
+      div.appendChild(btn);
+      daftar.appendChild(div);
+    });
+
+    var boxAktif = el("orderAktifBox");
+    if (state.orderAktif) {
+      boxAktif.classList.remove("hidden");
+      var a = state.orderAktif;
+      el("orderAktif").innerHTML = '<div class="order"><div class="title">' + a.nama + ' · ' + a.id + '</div>' +
+        '<div class="meta">📍 ' + a.alamat + '<br>🛣️ ' + a.jarak + ' km · 💰 ' + formatRupiah(a.bayaran) +
+        ' · ⏰ deadline ' + formatJam(a.deadline) + '<br>Butuh ±' + hitungWaktuTempuh(a.jarak) + ' menit & ' + hitungBensinDipakai(a.jarak) + '% bensin.</div></div>';
+      var btnAntar = document.createElement("button");
+      btnAntar.className = "btn-green";
+      btnAntar.textContent = "🚚 Antar Sekarang";
+      btnAntar.disabled = state.berakhir;
+      btnAntar.onclick = antarSekarang;
+      el("orderAktif").appendChild(btnAntar);
+    } else {
+      boxAktif.classList.add("hidden");
+      el("orderAktif").innerHTML = "";
+    }
+
+    var logEl = el("log");
+    logEl.innerHTML = "";
+    state.log.forEach(function (t) {
+      var li = document.createElement("li");
+      li.textContent = t;
+      logEl.appendChild(li);
+    });
+
+    el("btnBensin").disabled = state.berakhir;
+    el("btnTunggu").disabled = state.berakhir;
+    el("btnAkhiri").disabled = state.berakhir;
+  }
+
+  function munculOrderBaru() {
+    if (state.orders.length < 3 && state.jam < JAM_AKHIR) {
+      state.orders.push(buatOrder(Math.random, state.jam));
+    }
+  }
+
+  function periksaAkhir() {
+    var hasil = cekAkhirHari(state);
+    if (!hasil) return;
+    state.berakhir = true;
+    simpanSkor();
+    el("judulAkhir").textContent = hasil.judul;
+    el("pesanAkhir").textContent = hasil.pesan;
+    el("saldoAkhir").textContent = formatRupiah(state.saldo);
+    el("statAkhir").textContent = state.selesai + " order selesai · " + state.jarak + " km ditempuh · Penghasilan " + formatRupiah(state.penghasilan) + " · Pengeluaran " + formatRupiah(state.pengeluaran) + " · Skor terbaik: " + formatRupiah(skorTerbaik);
+    el("modalAkhir").classList.remove("hidden");
+    render();
+  }
+
+  function ambilOrder(id) {
+    var idx = -1;
+    for (var i = 0; i < state.orders.length; i++) if (state.orders[i].id === id) idx = i;
+    if (idx < 0 || state.orderAktif) return;
+    state.orderAktif = state.orders.splice(idx, 1)[0];
+    tambahLog("Mengambil " + state.orderAktif.nama + " (" + state.orderAktif.id + ") tujuan " + state.orderAktif.alamat + ".");
+    render();
+  }
+
+  function antarSekarang() {
+    if (!state.orderAktif) return;
+    var order = state.orderAktif;
+    var hasil = antarOrder(state, order, Math.random);
+    if (!hasil.ok) { alert(hasil.alasan); return; }
+    state.orderAktif = null;
+    var teks = "Mengantar " + order.nama + " selesai. " + hasil.kejadian.teks + " Dapat " + formatRupiah(hasil.bayaran) + (hasil.terlambat ? " (terlambat, dipotong 30%)" : "") + ".";
+    tambahLog(teks);
+    munculOrderBaru();
+    render();
+    periksaAkhir();
+  }
+
+  function mulaiHari() {
+    state = buatStateAwal(Math.random);
+    tambahLog("Hari dimulai. Saldo awal " + formatRupiah(SALDO_AWAL) + ", bensin penuh. Target " + formatRupiah(TARGET_SALDO) + " sebelum 21:00.");
+    el("modalAkhir").classList.add("hidden");
+    render();
+  }
+
+  el("btnBensin").onclick = function () {
+    var hasil = isiBensin(state);
+    if (!hasil.ok) { alert(hasil.alasan); return; }
+    tambahLog("Isi bensin " + formatRupiah(HARGA_BENSIN) + " (+50%). Bensin sekarang " + state.bensin + "%.");
+    render();
+  };
+  el("btnTunggu").onclick = function () {
+    state.jam = Math.min(JAM_AKHIR, state.jam + 30);
+    tambahLog("Menunggu 30 menit di pangkalan.");
+    munculOrderBaru();
+    render();
+    periksaAkhir();
+  };
+  el("btnAkhiri").onclick = function () {
+    state.jam = JAM_AKHIR;
+    tambahLog("Mengakhiri hari lebih awal.");
+    render();
+    periksaAkhir();
+  };
+  el("btnReset").onclick = function () { mulaiHari(); };
+  el("btnMainLagi").onclick = function () { mulaiHari(); };
+
+  document.addEventListener("DOMContentLoaded", mulaiHari);
+  if (document.readyState !== "loading") mulaiHari();
+}
+</script>
+</body>
+</html>

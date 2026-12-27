@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hitung Cepat — Latihan Berhitung Kilat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #0f766e, #134e4a 60%, #0c2f2c);
+    color: #f0fdfa; min-height: 100vh; padding: 20px 14px;
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 520px; }
+  h1 { text-align: center; font-size: 30px; margin: 6px 0 2px; }
+  .sub { text-align: center; color: #99f6e4; font-size: 14px; margin-bottom: 18px; }
+  .card {
+    background: #ffffff; color: #134e4a; border-radius: 18px;
+    padding: 20px; margin-bottom: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .card h2 { font-size: 16px; margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 2px solid #0d9488; background: #fff; color: #0f766e;
+    border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: 700;
+    cursor: pointer; flex: 1 1 auto; min-width: 70px;
+  }
+  .btn:hover { background: #ccfbf1; }
+  .btn.aktif { background: #0d9488; color: #fff; }
+  .btn.besar {
+    width: 100%; background: #f59e0b; border-color: #f59e0b; color: #451a03;
+    font-size: 18px; padding: 14px; margin-top: 4px;
+  }
+  .btn.besar:hover { background: #fbbf24; }
+  .btn.sekunder { background: #e2e8f0; border-color: #94a3b8; color: #334155; }
+  .stat { display: flex; gap: 10px; margin-bottom: 14px; }
+  .kotak {
+    flex: 1; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px;
+    padding: 10px 6px; text-align: center;
+  }
+  .kotak .angka { font-size: 24px; font-weight: 800; color: #0f766e; }
+  .kotak .label { font-size: 12px; color: #475569; }
+  .timer-luar { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  #timerBar { height: 100%; width: 100%; background: #0d9488; transition: width .2s linear; }
+  #timerBar.mepet { background: #dc2626; }
+  .soal { text-align: center; font-size: 44px; font-weight: 800; letter-spacing: 1px; margin: 8px 0 14px; }
+  .soal .tanya { color: #f59e0b; }
+  #jawaban {
+    width: 100%; font-size: 26px; text-align: center; padding: 12px;
+    border: 2px solid #0d9488; border-radius: 12px; outline: none;
+  }
+  #jawaban:focus { border-color: #f59e0b; }
+  #umpan { text-align: center; font-size: 17px; font-weight: 700; min-height: 26px; margin-top: 10px; }
+  #umpan.benar { color: #15803d; }
+  #umpan.salah { color: #dc2626; }
+  .hasil-besar { text-align: center; font-size: 52px; font-weight: 800; color: #0f766e; }
+  .hasil-teks { text-align: center; font-size: 16px; color: #475569; margin: 6px 0 14px; }
+  .kecil { font-size: 12px; color: #64748b; text-align: center; margin-top: 10px; }
+  .tersembunyi { display: none; }
+  .skor-terbaik { text-align: center; font-size: 14px; color: #f59e0b; font-weight: 700; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🧮 Hitung Cepat</h1>
+  <p class="sub">Latihan berhitung kilat — 10 soal per ronde, 15 detik per soal.</p>
+
+  <!-- Layar pengaturan -->
+  <div class="card" id="layarAtur">
+    <h2>1. Pilih operasi</h2>
+    <div class="row" id="modeBtns">
+      <button class="btn mode aktif" data-mode="tambah">+ Tambah</button>
+      <button class="btn mode" data-mode="kurang">− Kurang</button>
+      <button class="btn mode" data-mode="kali">× Kali</button>
+      <button class="btn mode" data-mode="bagi">÷ Bagi</button>
+      <button class="btn mode" data-mode="campuran">🎲 Campuran</button>
+    </div>
+    <h2 style="margin-top:16px">2. Pilih level</h2>
+    <div class="row" id="levelBtns">
+      <button class="btn level aktif" data-level="mudah">Mudah</button>
+      <button class="btn level" data-level="sedang">Sedang</button>
+      <button class="btn level" data-level="sulit">Sulit</button>
+    </div>
+    <p class="kecil" id="ketLevel">Mudah: angka 1–20 (kali: 2–9).</p>
+    <button class="btn besar" id="btnMulai">▶ Mulai Ronde</button>
+    <p class="skor-terbaik" id="skorTerbaik"></p>
+    <p class="kecil">Skor terbaik tersimpan di perangkat ini saja (data demo, tanpa akun).</p>
+  </div>
+
+  <!-- Layar main -->
+  <div class="card tersembunyi" id="layarMain">
+    <div class="stat">
+      <div class="kotak"><div class="angka" id="statSoal">1/10</div><div class="label">Soal</div></div>
+      <div class="kotak"><div class="angka" id="statSkor">0</div><div class="label">Skor</div></div>
+      <div class="kotak"><div class="angka" id="statBeruntun">0</div><div class="label">Beruntun 🔥</div></div>
+    </div>
+    <div class="timer-luar"><div id="timerBar"></div></div>
+    <div class="soal"><span id="teksSoal">7 + 8 =</span> <span class="tanya">?</span></div>
+    <input id="jawaban" type="number" inputmode="numeric" placeholder="Ketik jawaban, tekan Enter" autocomplete="off">
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn besar" id="btnJawab" style="margin-top:0">Jawab</button>
+      <button class="btn sekunder" id="btnBerhenti">Berhenti</button>
+    </div>
+    <div id="umpan"></div>
+  </div>
+
+  <!-- Layar hasil -->
+  <div class="card tersembunyi" id="layarHasil">
+    <h2 style="text-align:center">Ronde Selesai! 🎉</h2>
+    <div class="hasil-besar" id="hasilSkor">0</div>
+    <p class="hasil-teks" id="hasilDetail"></p>
+    <p class="hasil-teks" id="hasilRekor"></p>
+    <button class="btn besar" id="btnLagi">🔄 Main Lagi</button>
+    <button class="btn sekunder" id="btnUbah" style="width:100%;margin-top:8px">Ubah Mode / Level</button>
+  </div>
+
+  <p class="kecil">Hitung Cepat — kreasi harian 29 Nov 2026. Satu file HTML, tanpa internet, tanpa musik.</p>
+</div>
+
+<script>
+"use strict";
+/* ===== Logika murni (tanpa DOM) — bisa diuji dari Node ===== */
+var JUMLAH_SOAL = 10;
+var WAKTU_PER_SOAL = 15; // detik
+var KUNCI_SKOR = "hitungCepatBest";
+
+var OPERASI = {
+  tambah: { simbol: "+", label: "Tambah" },
+  kurang: { simbol: "−", label: "Kurang" },
+  kali:   { simbol: "×", label: "Kali" },
+  bagi:   { simbol: "÷", label: "Bagi" }
+};
+var OPS_CAMPURAN = ["tambah", "kurang", "kali", "bagi"];
+
+var KETERANGAN_LEVEL = {
+  mudah:  "Mudah: angka 1–20 (kali: 2–9).",
+  sedang: "Sedang: angka 2 digit (kali: 2 digit × 1 digit).",
+  sulit:  "Sulit: angka sampai 3 digit (kali: 2 digit × 2 digit)."
+};
+
+function acak(min, maks, rng) {
+  rng = rng || Math.random;
+  return Math.floor(rng() * (maks - min + 1)) + min;
+}
+
+function pilihOperasi(mode, rng) {
+  if (mode === "campuran") return OPS_CAMPURAN[acak(0, OPS_CAMPURAN.length - 1, rng)];
+  return mode;
+}
+
+/* Menghasilkan satu soal: {a, b, op, teks, jawaban} */
+function buatSoal(mode, level, rng) {
+  rng = rng || Math.random;
+  var op = pilihOperasi(mode, rng);
+  var a, b, jawaban;
+  if (op === "tambah") {
+    if (level === "mudah")      { a = acak(1, 20, rng); b = acak(1, 20, rng); }
+    else if (level === "sedang"){ a = acak(10, 99, rng); b = acak(10, 99, rng); }
+    else                        { a = acak(100, 999, rng); b = acak(100, 999, rng); }
+    jawaban = a + b;
+  } else if (op === "kurang") {
+    if (level === "mudah")      { a = acak(1, 20, rng); b = acak(1, 20, rng); }
+    else if (level === "sedang"){ a = acak(10, 99, rng); b = acak(10, 99, rng); }
+    else                        { a = acak(100, 999, rng); b = acak(100, 999, rng); }
+    if (b > a) { var t = a; a = b; b = t; } // hasil tidak negatif
+    jawaban = a - b;
+  } else if (op === "kali") {
+    if (level === "mudah")      { a = acak(2, 9, rng); b = acak(2, 9, rng); }
+    else if (level === "sedang"){ a = acak(10, 99, rng); b = acak(2, 9, rng); }
+    else                        { a = acak(10, 99, rng); b = acak(10, 99, rng); }
+    jawaban = a * b;
+  } else { // bagi — hasil selalu bulat
+    var pembagi, hasil;
+    if (level === "mudah")      { pembagi = acak(2, 9, rng); hasil = acak(2, 9, rng); }
+    else if (level === "sedang"){ pembagi = acak(2, 9, rng); hasil = acak(10, 99, rng); }
+    else                        { pembagi = acak(10, 99, rng); hasil = acak(10, 99, rng); }
+    a = pembagi * hasil; b = pembagi; jawaban = hasil;
+  }
+  return { a: a, b: b, op: op, teks: a + " " + OPERASI[op].simbol + " " + b + " =", jawaban: jawaban };
+}
+
+/* Poin: 100 dasar + bonus kecepatan (sisa detik × 5) + bonus beruntun (10 × beruntun) */
+function hitungPoin(benar, sisaDetik, beruntun) {
+  if (!benar) return 0;
+  return 100 + Math.max(0, Math.round(sisaDetik)) * 5 + beruntun * 10;
+}
+
+function kunciSkor(mode, level) { return KUNCI_SKOR + "_" + mode + "_" + level; }
+
+function bacaSkorTerbaik(mode, level, penyimpanan) {
+  try { var v = penyimpanan.getItem(kunciSkor(mode, level)); return v === null ? 0 : parseInt(v, 10) || 0; }
+  catch (e) { return 0; }
+}
+
+function simpanSkorTerbaik(mode, level, skor, penyimpanan) {
+  var lama = bacaSkorTerbaik(mode, level, penyimpanan);
+  if (skor > lama) { try { penyimpanan.setItem(kunciSkor(mode, level), String(skor)); } catch (e) {} return true; }
+  return false;
+}
+
+/* ===== Status ronde (state murni) ===== */
+function buatRonde(mode, level) {
+  return { mode: mode, level: level, indeks: 0, skor: 0, benar: 0, beruntun: 0, beruntunTerbaik: 0, soal: null };
+}
+
+function jawabSoal(ronde, jawabanUser, sisaDetik) {
+  var benar = (jawabanUser !== "" && jawabanUser !== null && Number(jawabanUser) === ronde.soal.jawaban);
+  if (benar) {
+    ronde.beruntun += 1;
+    ronde.beruntunTerbaik = Math.max(ronde.beruntunTerbaik, ronde.beruntun);
+    ronde.skor += hitungPoin(true, sisaDetik, ronde.beruntun);
+    ronde.benar += 1;
+  } else {
+    ronde.beruntun = 0;
+  }
+  return benar;
+}
+
+/* ===== UI (DOM) ===== */
+var modeTerpilih = "tambah";
+var levelTerpilih = "mudah";
+var ronde = null;
+var timerId = null;
+var sisaDetik = WAKTU_PER_SOAL;
+var kunciJawab = false;
+
+function $(id) { return document.getElementById(id); }
+
+function tampilkan(id) {
+  ["layarAtur", "layarMain", "layarHasil"].forEach(function (x) { $(x).classList.add("tersembunyi"); });
+  $(id).classList.remove("tersembunyi");
+}
+
+function perbaruiSkorTerbaik() {
+  var terbaik = bacaSkorTerbaik(modeTerpilih, levelTerpilih, window.localStorage);
+  $("skorTerbaik").textContent = terbaik > 0
+    ? "🏆 Skor terbaik (" + OPERASI[modeTerpilih].label + " · " + levelTerpilih + "): " + terbaik
+    : "";
+}
+
+function mulaiRonde() {
+  ronde = buatRonde(modeTerpilih, levelTerpilih);
+  tampilkan("layarMain");
+  soalBerikutnya();
+}
+
+function soalBerikutnya() {
+  if (ronde.indeks >= JUMLAH_SOAL) { akhiriRonde(); return; }
+  ronde.soal = buatSoal(ronde.mode, ronde.level);
+  ronde.indeks += 1;
+  kunciJawab = false;
+  $("statSoal").textContent = ronde.indeks + "/" + JUMLAH_SOAL;
+  $("statSkor").textContent = ronde.skor;
+  $("statBeruntun").textContent = ronde.beruntun;
+  $("teksSoal").textContent = ronde.soal.teks;
+  $("jawaban").value = "";
+  $("jawaban").disabled = false;
+  $("umpan").textContent = "";
+  $("umpan").className = "";
+  $("btnJawab").disabled = false;
+  $("jawaban").focus();
+  mulaiTimer();
+}
+
+function mulaiTimer() {
+  hentikanTimer();
+  sisaDetik = WAKTU_PER_SOAL;
+  perbaruiBar();
+  timerId = setInterval(function () {
+    sisaDetik -= 0.1;
+    perbaruiBar();
+    if (sisaDetik <= 0) { hentikanTimer(); prosesJawaban(null, true); }
+  }, 100);
+}
+
+function perbaruiBar() {
+  var persen = Math.max(0, (sisaDetik / WAKTU_PER_SOAL) * 100);
+  var bar = $("timerBar");
+  bar.style.width = persen + "%";
+  bar.classList.toggle("mepet", sisaDetik <= 5);
+}
+
+function hentikanTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+function prosesJawaban(nilai, habisWaktu) {
+  if (kunciJawab || !ronde) return;
+  kunciJawab = true;
+  hentikanTimer();
+  $("jawaban").disabled = true;
+  $("btnJawab").disabled = true;
+  var benar = jawabSoal(ronde, nilai, Math.max(0, sisaDetik));
+  var el = $("umpan");
+  if (habisWaktu) {
+    el.textContent = "⏰ Waktu habis! Jawabannya " + ronde.soal.jawaban + ".";
+    el.className = "salah";
+  } else if (benar) {
+    el.textContent = "✅ Benar! +" + hitungPoin(true, Math.max(0, sisaDetik), ronde.beruntun) + " poin.";
+    el.className = "benar";
+  } else {
+    el.textContent = "❌ Salah. Jawabannya " + ronde.soal.jawaban + ".";
+    el.className = "salah";
+  }
+  $("statSkor").textContent = ronde.skor;
+  $("statBeruntun").textContent = ronde.beruntun;
+  setTimeout(soalBerikutnya, 1400);
+}
+
+function akhiriRonde() {
+  hentikanTimer();
+  tampilkan("layarHasil");
+  $("hasilSkor").textContent = ronde.skor;
+  $("hasilDetail").textContent = "Benar " + ronde.benar + " dari " + JUMLAH_SOAL + " soal · Beruntun terbaik " + ronde.beruntunTerbaik + "×";
+  var rekorBaru = simpanSkorTerbaik(ronde.mode, ronde.level, ronde.skor, window.localStorage);
+  $("hasilRekor").textContent = rekorBaru
+    ? "🏆 Rekor baru untuk " + OPERASI[ronde.mode].label + " · " + ronde.level + "!"
+    : "Skor terbaik: " + bacaSkorTerbaik(ronde.mode, ronde.level, window.localStorage);
+}
+
+function pasangUI() {
+  document.querySelectorAll("#modeBtns .mode").forEach(function (b) {
+    b.addEventListener("click", function () {
+      modeTerpilih = b.dataset.mode;
+      document.querySelectorAll("#modeBtns .mode").forEach(function (x) { x.classList.toggle("aktif", x === b); });
+      perbaruiSkorTerbaik();
+    });
+  });
+  document.querySelectorAll("#levelBtns .level").forEach(function (b) {
+    b.addEventListener("click", function () {
+      levelTerpilih = b.dataset.level;
+      document.querySelectorAll("#levelBtns .level").forEach(function (x) { x.classList.toggle("aktif", x === b); });
+      $("ketLevel").textContent = KETERANGAN_LEVEL[levelTerpilih];
+      perbaruiSkorTerbaik();
+    });
+  });
+  $("btnMulai").addEventListener("click", mulaiRonde);
+  $("btnJawab").addEventListener("click", function () { prosesJawaban($("jawaban").value, false); });
+  $("jawaban").addEventListener("keydown", function (e) { if (e.key === "Enter") prosesJawaban($("jawaban").value, false); });
+  $("btnBerhenti").addEventListener("click", function () { hentikanTimer(); tampilkan("layarAtur"); perbaruiSkorTerbaik(); });
+  $("btnLagi").addEventListener("click", mulaiRonde);
+  $("btnUbah").addEventListener("click", function () { tampilkan("layarAtur"); perbaruiSkorTerbaik(); });
+  perbaruiSkorTerbaik();
+}
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("DOMContentLoaded", pasangUI);
+}
+</script>
+</body>
+</html>

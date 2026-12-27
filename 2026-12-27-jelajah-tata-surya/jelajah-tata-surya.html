@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jelajah Tata Surya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f1f5f9;
+            background-image:
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255,255,255,.1) 1px, transparent 1.5px),
+                radial-gradient(rgba(148,163,184,.2), rgba(255,255,255,.05) 1px, transparent 2px);
+            background-size: 260px 260px, 180px 180px, 120px 120px;
+            background-position: 0 0, 40px 60px, 130px 20px;
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .planet-card {
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .planet-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.7);
+            box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.2);
+        }
+        .planet-card.active {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.28);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+        }
+        .fade-in {
+            animation: fadeIn 0.28s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-white">
+    <div class="max-w-5xl mx-auto px-4 py-5 sm:py-8">
+        <!-- Header & Label Wajib -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold tracking-wide mb-3">
+                <span>ℹ️</span>
+                <span>MATERI BELAJAR UMUM — angka perkiraan umum</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-indigo-200 to-amber-200">
+                Jelajah Tata Surya
+            </h1>
+            <p class="mt-2 text-slate-300 text-sm sm:text-base max-w-2xl mx-auto">
+                Kenali 8 planet di tata surya kita, uji pengetahuanmu lewat kuis singkat, dan susun urutannya dari Matahari.
+            </p>
+        </header>
+
+        <!-- Navigasi 3 Tab -->
+        <nav class="glass-card rounded-2xl p-1.5 grid grid-cols-3 gap-1.5 mb-6 max-w-md mx-auto" aria-label="Navigasi Utama">
+            <button id="tab-jelajah" onclick="switchTab('jelajah')" class="py-2.5 px-3 rounded-xl font-semibold text-sm sm:text-base transition-all bg-sky-500 text-slate-950 shadow">
+                Jelajah
+            </button>
+            <button id="tab-kuis" onclick="switchTab('kuis')" class="py-2.5 px-3 rounded-xl font-semibold text-sm sm:text-base transition-all text-slate-300 hover:bg-slate-700/60">
+                Kuis
+            </button>
+            <button id="tab-urutkan" onclick="switchTab('urutkan')" class="py-2.5 px-3 rounded-xl font-semibold text-sm sm:text-base transition-all text-slate-300 hover:bg-slate-700/60">
+                Urutkan
+            </button>
+        </nav>
+
+        <!-- KONTEN TAB 1: JELAJAH -->
+        <main id="section-jelajah" class="fade-in space-y-6">
+            <!-- Panel Petunjuk Singkat -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <h2 class="text-lg font-bold text-slate-100">Urutan Planet dari Matahari</h2>
+                <span class="text-xs sm:text-sm text-sky-300 bg-sky-500/10 border border-sky-400/30 px-3 py-1 rounded-full">
+                    Klik kartu planet untuk lihat detail
+                </span>
+            </div>
+
+            <!-- Grid 8 Kartu Planet -->
+            <div id="planet-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+
+            <!-- Panel Detail Planet -->
+            <section id="planet-detail" class="glass-card rounded-2xl p-5 sm:p-6 border border-sky-400/30 fade-in" aria-live="polite">
+                <!-- Diisi oleh JavaScript -->
+            </section>
+        </main>
+
+        <!-- KONTEN TAB 2: KUIS -->
+        <section id="section-kuis" class="hidden fade-in">
+            <div class="glass-card rounded-2xl p-5 sm:p-7 max-w-2xl mx-auto">
+                <!-- Bar Skor & Progress -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-700/80">
+                    <div class="text-sm font-medium text-slate-300">
+                        Skor Terbaik: <span id="best-score" class="text-amber-300 font-bold">0</span>/100
+                    </div>
+                    <div id="quiz-progress" class="text-sm font-semibold text-sky-300 bg-sky-500/10 px-3 py-1 rounded-full border border-sky-400/30">
+                        Soal 1 / 10
+                    </div>
+                    <div class="text-sm font-medium text-slate-300">
+                        Skor: <span id="current-score" class="text-emerald-400 font-bold">0</span>
+                    </div>
+                </div>
+
+                <!-- Area Soal -->
+                <div id="quiz-content">
+                    <h2 id="quiz-question" class="text-lg sm:text-xl font-bold text-white leading-snug mb-5">
+                        <!-- Teks soal -->
+                    </h2>
+
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3 mb-5">
+                        <!-- Tombol pilihan jawaban -->
+                    </div>
+
+                    <!-- Penjelasan Setelah Menjawab -->
+                    <div id="quiz-feedback" class="hidden rounded-xl p-4 mb-5 text-sm sm:text-base border">
+                        <!-- Feedback -->
+                    </div>
+
+                    <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden w-full py-3.5 px-5 rounded-xl font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 active:scale-[0.99] transition shadow-lg">
+                        Soal Berikutnya
+                    </button>
+                </div>
+
+                <!-- Layar Hasil Akhir Kuis -->
+                <div id="quiz-result" class="hidden text-center py-4 space-y-5">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-400/15 border-2 border-amber-400/50 text-4xl">
+                        🏆
+                    </div>
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Kuis Selesai!</h2>
+                        <p id="quiz-result-message" class="mt-2 text-slate-300 text-sm sm:text-base"></p>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 max-w-xs mx-auto">
+                        <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Skor Akhir Kamu</div>
+                        <div class="text-4xl font-extrabold text-sky-300">
+                            <span id="final-score">0</span> <span class="text-xl text-slate-400 font-semibold">/ 100</span>
+                        </div>
+                        <div class="mt-2 text-sm text-amber-300 font-medium">
+                            Skor Terbaik: <span id="final-best-score">0</span> / 100
+                        </div>
+                    </div>
+                    <button onclick="startQuiz()" class="w-full sm:w-auto py-3 px-8 rounded-xl font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 transition shadow-lg">
+                        Main Lagi
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- KONTEN TAB 3: URUTKAN -->
+        <section id="section-urutkan" class="hidden fade-in">
+            <div class="glass-card rounded-2xl p-5 sm:p-7 max-w-3xl mx-auto space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Urutkan 8 Planet dari Matahari</h2>
+                        <p class="text-sm text-slate-300 mt-1">
+                            Klik nama planet secara berurutan dari yang terdekat (Merkurius) hingga terjauh (Neptunus).
+                        </p>
+                    </div>
+                    <button onclick="initOrderGame()" class="py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition shadow">
+                        Acak Lagi
+                    </button>
+                </div>
+
+                <!-- Pesan Umpan Balik -->
+                <div id="order-feedback" class="hidden rounded-xl px-4 py-3 text-sm sm:text-base font-semibold border text-center">
+                    <!-- Pesan benar / salah -->
+                </div>
+
+                <!-- Pilihan Planet Acak -->
+                <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                        Pilih Planet Berikutnya (<span id="order-count" class="text-sky-300">0</span>/8)
+                    </div>
+                    <div id="order-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <!-- Tombol acak diisi JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Daftar Urutan yang Sudah Benar -->
+                <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300 mb-3">
+                        <span>☀️</span>
+                        <span>Daftar Urutan dari Matahari</span>
+                    </div>
+                    <ol id="order-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- 8 slot urutan diisi JavaScript -->
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-400 mt-10 pb-4">
+            MATERI BELAJAR UMUM — angka perkiraan umum. Aplikasi berjalan tanpa audio dan tanpa pengumpulan data pribadi.
+        </footer>
+    </div>
+
+    <script>
+        // ============================================================
+        // DATA PLANET (Persis sesuai angka perkiraan umum yang diminta)
+        // ============================================================
+        const PLANETS = [
+            {
+                id: 'merkurius',
+                order: 1,
+                name: 'Merkurius',
+                diameter: '4.879 km',
+                distance: '57,9 juta km',
+                orbit: '88 hari',
+                temp: '167°C',
+                moons: '0 bulan',
+                fact: 'Merkurius planet terdekat dari Matahari.',
+                colorMain: '#94a3b8',
+                colorDark: '#475569',
+                hasRing: false,
+                tilt: false
+            },
+            {
+                id: 'venus',
+                order: 2,
+                name: 'Venus',
+                diameter: '12.104 km',
+                distance: '108,2 juta km',
+                orbit: '225 hari',
+                temp: '464°C',
+                moons: '0 bulan',
+                fact: 'Venus planet terpanas.',
+                colorMain: '#fbbf24',
+                colorDark: '#b45309',
+                hasRing: false,
+                tilt: false
+            },
+            {
+                id: 'bumi',
+                order: 3,
+                name: 'Bumi',
+                diameter: '12.742 km',
+                distance: '149,6 juta km',
+                orbit: '365,25 hari',
+                temp: '15°C',
+                moons: '1 bulan',
+                fact: 'Bumi satu-satunya planet yang diketahui berpenghuni.',
+                colorMain: '#38bdf8',
+                colorDark: '#0369a1',
+                hasRing: false,
+                tilt: false,
+                isEarth: true
+            },
+            {
+                id: 'mars',
+                order: 4,
+                name: 'Mars',
+                diameter: '6.779 km',
+                distance: '227,9 juta km',
+                orbit: '687 hari',
+                temp: '-65°C',
+                moons: '2 bulan',
+                fact: 'Mars disebut planet merah.',
+                colorMain: '#f87171',
+                colorDark: '#b91c1c',
+                hasRing: false,
+                tilt: false
+            },
+            {
+                id: 'jupiter',
+                order: 5,
+                name: 'Jupiter',
+                diameter: '139.820 km',
+                distance: '778,5 juta km',
+                orbit: '4.333 hari',
+                temp: '-110°C',
+                moons: '95 bulan',
+                fact: 'Jupiter planet terbesar.',
+                colorMain: '#fdba74',
+                colorDark: '#c2410c',
+                hasRing: false,
+                tilt: false,
+                hasBands: true
+            },
+            {
+                id: 'saturnus',
+                order: 6,
+                name: 'Saturnus',
+                diameter: '116.460 km',
+                distance: '1.434 juta km',
+                orbit: '10.759 hari',
+                temp: '-140°C',
+                moons: '146 bulan',
+                fact: 'Saturnus terkenal dengan cincinnya.',
+                colorMain: '#fde68a',
+                colorDark: '#ca8a04',
+                hasRing: true,
+                tilt: false
+            },
+            {
+                id: 'uranus',
+                order: 7,
+                name: 'Uranus',
+                diameter: '50.724 km',
+                distance: '2.871 juta km',
+                orbit: '30.687 hari',
+                temp: '-195°C',
+                moons: '28 bulan',
+                fact: 'Uranus berputar miring seperti menggelinding.',
+                colorMain: '#67e8f9',
+                colorDark: '#0e7490',
+                hasRing: true,
+                tilt: true
+            },
+            {
+                id: 'neptunus',
+                order: 8,
+                name: 'Neptunus',
+                diameter: '49.244 km',
+                distance: '4.495 juta km',
+                orbit: '60.190 hari',
+                temp: '-200°C',
+                moons: '16 bulan',
+                fact: 'Neptunus planet terjauh dari Matahari.',
+                colorMain: '#60a5fa',
+                colorDark: '#1d4ed8',
+                hasRing: false,
+                tilt: false
+            }
+        ];
+
+        // ============================================================
+        // DATA 10 SOAL KUIS TETAP
+        // ============================================================
+        const QUIZ_QUESTIONS = [
+            {
+                question: '1. Planet manakah yang ukurannya paling besar di Tata Surya?',
+                options: ['Saturnus', 'Jupiter', 'Neptunus', 'Bumi'],
+                correct: 1,
+                explanation: 'Jupiter adalah planet terbesar dengan diameter perkiraan sekitar 139.820 km.'
+            },
+            {
+                question: '2. Planet manakah yang jaraknya paling dekat dari Matahari?',
+                options: ['Venus', 'Mars', 'Merkurius', 'Bumi'],
+                correct: 2,
+                explanation: 'Merkurius adalah planet terdekat dari Matahari dengan jarak sekitar 57,9 juta km.'
+            },
+            {
+                question: '3. Planet manakah yang dikenal sebagai planet terpanas?',
+                options: ['Merkurius', 'Venus', 'Mars', 'Jupiter'],
+                correct: 1,
+                explanation: 'Venus adalah planet terpanas dengan suhu rata-rata sekitar 464°C.'
+            },
+            {
+                question: '4. Planet manakah yang dijuluki sebagai planet merah?',
+                options: ['Mars', 'Jupiter', 'Venus', 'Merkurius'],
+                correct: 0,
+                explanation: 'Mars disebut planet merah dan merupakan planet ke-4 dari Matahari.'
+            },
+            {
+                question: '5. Planet manakah yang paling terkenal dengan cincinnya?',
+                options: ['Jupiter', 'Uranus', 'Saturnus', 'Neptunus'],
+                correct: 2,
+                explanation: 'Saturnus sangat terkenal dengan sistem cincinnya yang besar dan jelas.'
+            },
+            {
+                question: '6. Planet manakah yang jaraknya paling jauh dari Matahari?',
+                options: ['Uranus', 'Saturnus', 'Jupiter', 'Neptunus'],
+                correct: 3,
+                explanation: 'Neptunus adalah planet terjauh dari Matahari dengan jarak sekitar 4.495 juta km.'
+            },
+            {
+                question: '7. Berapa lama perkiraan periode orbit Bumi mengelilingi Matahari?',
+                options: ['88 hari', '225 hari', '365,25 hari', '687 hari'],
+                correct: 2,
+                explanation: 'Periode orbit Bumi adalah sekitar 365,25 hari (1 tahun).'
+            },
+            {
+                question: '8. Berapa jumlah bulan yang dikenal dimiliki oleh Bumi?',
+                options: ['0 bulan', '1 bulan', '2 bulan', '16 bulan'],
+                correct: 1,
+                explanation: 'Bumi memiliki 1 bulan yang dikenal sebagai satelit alaminya.'
+            },
+            {
+                question: '9. Planet manakah yang berputar miring seperti menggelinding?',
+                options: ['Uranus', 'Neptunus', 'Saturnus', 'Venus'],
+                correct: 0,
+                explanation: 'Uranus memiliki sumbu rotasi yang miring ekstrem sehingga tampak berputar menggelinding.'
+            },
+            {
+                question: '10. Berdasarkan data perkiraan ini, planet manakah yang memiliki jumlah bulan terbanyak?',
+                options: ['Jupiter (95 bulan)', 'Uranus (28 bulan)', 'Saturnus (146 bulan)', 'Neptunus (16 bulan)'],
+                correct: 2,
+                explanation: 'Dalam data ini, Saturnus memiliki bulan terbanyak yaitu 146 bulan dikenal.'
+            }
+        ];
+
+        // ============================================================
+        // FUNGSI HELPER SVG ILUSTRASI PLANET
+        // ============================================================
+        function createPlanetSVG(planet, sizeClass = 'w-16 h-16') {
+            const gradId = `grad-${planet.id}-${sizeClass.replace(/[^a-z0-9]/gi, '')}`;
+            let extra = '';
+
+            if (planet.isEarth) {
+                extra = `
+                    <path d="M26,38 Q35,30 44,36 Q50,42 42,50 Q32,55 24,48 Z" fill="#22c55e" opacity="0.9"/>
+                    <path d="M56,28 Q66,26 70,38 Q65,48 58,42 Z" fill="#22c55e" opacity="0.9"/>
+                    <path d="M52,58 Q60,56 64,66 Q56,72 48,66 Z" fill="#22c55e" opacity="0.85"/>
+                `;
+            } else if (planet.hasBands) {
+                extra = `
+                    <path d="M16,40 Q50,34 84,40" stroke="#9a3412" stroke-width="4" fill="none" opacity="0.45"/>
+                    <path d="M15,52 Q50,46 85,52" stroke="#fef3c7" stroke-width="5" fill="none" opacity="0.4"/>
+                    <path d="M18,64 Q50,59 82,64" stroke="#9a3412" stroke-width="4" fill="none" opacity="0.4"/>
+                    <ellipse cx="60" cy="58" rx="8" ry="4.5" fill="#dc2626" opacity="0.65"/>
+                `;
+            }
+
+            if (planet.hasRing) {
+                const transform = planet.tilt ? 'rotate(68 50 50)' : 'rotate(-16 50 50)';
+                return `
+                    <svg viewBox="0 0 100 100" class="${sizeClass}" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="${gradId}" cx="35%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="${planet.colorMain}"/>
+                                <stop offset="100%" stop-color="${planet.colorDark}"/>
+                            </radialGradient>
+                        </defs>
+                        <ellipse cx="50" cy="50" rx="44" ry="12" fill="none" stroke="${planet.tilt ? '#a5f3fc' : '#fcd34d'}" stroke-width="${planet.tilt ? '2.5' : '6'}" opacity="0.65" transform="${transform}"/>
+                        <circle cx="50" cy="50" r="26" fill="url(#${gradId})"/>
+                        <path d="M6,50 A44,12 0 0,0 94,50" fill="none" stroke="${planet.tilt ? '#cffafe' : '#fef08a'}" stroke-width="${planet.tilt ? '2.5' : '5.5'}" opacity="0.88" transform="${transform}"/>
+                    </svg>
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 100 100" class="${sizeClass}" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="${gradId}" cx="35%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="${planet.colorMain}"/>
+                            <stop offset="100%" stop-color="${planet.colorDark}"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="50" cy="50" r="34" fill="url(#${gradId})"/>
+                    ${extra}
+                </svg>
+            `;
+        }
+
+        // ============================================================
+        // NAVIGASI TAB
+        // ============================================================
+        function switchTab(tabName) {
+            const tabs = ['jelajah', 'kuis', 'urutkan'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const sec = document.getElementById(`section-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-2.5 px-3 rounded-xl font-semibold text-sm sm:text-base transition-all bg-sky-500 text-slate-950 shadow';
+                    sec.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2.5 px-3 rounded-xl font-semibold text-sm sm:text-base transition-all text-slate-300 hover:bg-slate-700/60';
+                    sec.classList.add('hidden');
+                }
+            });
+        }
+
+        // ============================================================
+        // LOGIKA TAB 1: JELAJAH
+        // ============================================================
+        let selectedPlanetId = 'merkurius';
+
+        function renderPlanetGrid() {
+            const grid = document.getElementById('planet-grid');
+            grid.innerHTML = PLANETS.map(planet => {
+                const isActive = planet.id === selectedPlanetId;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectPlanet('${planet.id}')"
+                        class="planet-card glass-card rounded-2xl p-3 sm:p-4 flex flex-col items-center text-center cursor-pointer focus:outline-none ${isActive ? 'active' : ''}"
+                    >
+                        <span class="self-start text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800/90 text-sky-300 border border-slate-700 mb-1">
+                            #${planet.order}
+                        </span>
+                        <div class="my-1">
+                            ${createPlanetSVG(planet, 'w-14 h-14 sm:w-16 sm:h-16')}
+                        </div>
+                        <span class="font-bold text-sm sm:text-base text-white mt-1">${planet.name}</span>
+                        <span class="text-xs text-slate-400 mt-0.5">${planet.distance}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderPlanetDetail() {
+            const planet = PLANETS.find(p => p.id === selectedPlanetId) || PLANETS[0];
+            const detail = document.getElementById('planet-detail');
+
+            detail.innerHTML = `
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <div class="flex-shrink-0 bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4 flex flex-col items-center justify-center w-36 h-36">
+                        ${createPlanetSVG(planet, 'w-24 h-24')}
+                    </div>
+                    <div class="flex-1 w-full">
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30 px-2.5 py-1 rounded-full">
+                                Planet ke-${planet.order} dari Matahari
+                            </span>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold text-white w-full sm:w-auto text-center sm:text-left">
+                                ${planet.name}
+                            </h3>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 mb-4">
+                            <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-3">
+                                <div class="text-xs text-slate-400">Diameter</div>
+                                <div class="text-sm sm:text-base font-bold text-white mt-0.5">${planet.diameter}</div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-3">
+                                <div class="text-xs text-slate-400">Jarak dari Matahari</div>
+                                <div class="text-sm sm:text-base font-bold text-white mt-0.5">${planet.distance}</div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-3">
+                                <div class="text-xs text-slate-400">Periode Orbit</div>
+                                <div class="text-sm sm:text-base font-bold text-white mt-0.5">${planet.orbit}</div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-3">
+                                <div class="text-xs text-slate-400">Suhu Rata-rata</div>
+                                <div class="text-sm sm:text-base font-bold text-white mt-0.5">${planet.temp}</div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-700/70 rounded-xl p-3 col-span-2 lg:col-span-2">
+                                <div class="text-xs text-slate-400">Jumlah Bulan Dikenal</div>
+                                <div class="text-sm sm:text-base font-bold text-white mt-0.5">${planet.moons}</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-500/10 border border-amber-400/35 rounded-xl p-3.5 text-sm sm:text-base text-amber-200">
+                            <span class="font-bold">Fakta Singkat:</span> ${planet.fact}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectPlanet(id) {
+            selectedPlanetId = id;
+            renderPlanetGrid();
+            renderPlanetDetail();
+        }
+
+        // ============================================================
+        // LOGIKA TAB 2: KUIS
+        // ============================================================
+        const BEST_SCORE_KEY = 'jelajah_tata_surya_best_score_v1';
+        let currentQuizIndex = 0;
+        let currentScore = 0;
+        let quizAnswered = false;
+
+        function getBestScore() {
+            try {
+                return parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10) || 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function saveBestScore(score) {
+            try {
+                const best = getBestScore();
+                if (score > best) {
+                    localStorage.setItem(BEST_SCORE_KEY, String(score));
+                }
+            } catch (e) {
+                // Abaikan jika penyimpanan tidak tersedia
+            }
+        }
+
+        function startQuiz() {
+            currentQuizIndex = 0;
+            currentScore = 0;
+            quizAnswered = false;
+
+            document.getElementById('quiz-content').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('current-score').textContent = '0';
+            document.getElementById('best-score').textContent = getBestScore();
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            quizAnswered = false;
+            const q = QUIZ_QUESTIONS[currentQuizIndex];
+
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-question').textContent = q.question;
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+            feedback.innerHTML = '';
+
+            const nextBtn = document.getElementById('quiz-next-btn');
+            nextBtn.classList.add('hidden');
+            nextBtn.textContent = currentQuizIndex === QUIZ_QUESTIONS.length - 1 ? 'Lihat Hasil Akhir' : 'Soal Berikutnya';
+
+            const optionsEl = document.getElementById('quiz-options');
+            optionsEl.innerHTML = q.options.map((opt, idx) => `
+                <button
+                    type="button"
+                    id="quiz-opt-${idx}"
+                    onclick="answerQuestion(${idx})"
+                    class="w-full text-left py-3.5 px-4 rounded-xl border border-slate-600/80 bg-slate-800/70 hover:bg-slate-700/80 hover:border-sky-400/60 text-slate-100 font-medium transition cursor-pointer"
+                >
+                    <span class="inline-block w-7 font-bold text-sky-300">${String.fromCharCode(65 + idx)}.</span> ${opt}
+                </button>
+            `).join('');
+        }
+
+        function answerQuestion(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = QUIZ_QUESTIONS[currentQuizIndex];
+            const isCorrect = selectedIdx === q.correct;
+
+            if (isCorrect) {
+                currentScore += 10;
+                document.getElementById('current-score').textContent = currentScore;
+            }
+
+            // Nonaktifkan semua tombol dan beri warna
+            q.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-slate-700/80', 'hover:border-sky-400/60', 'cursor-pointer');
+
+                if (idx === q.correct) {
+                    btn.className = 'w-full text-left py-3.5 px-4 rounded-xl border border-emerald-400 bg-emerald-500/20 text-emerald-100 font-semibold';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'w-full text-left py-3.5 px-4 rounded-xl border border-rose-400 bg-rose-500/20 text-rose-100 font-semibold';
+                } else {
+                    btn.className = 'w-full text-left py-3.5 px-4 rounded-xl border border-slate-700 bg-slate-900/50 text-slate-400';
+                }
+            });
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                feedback.className = 'rounded-xl p-4 mb-5 text-sm sm:text-base border border-emerald-400/40 bg-emerald-500/15 text-emerald-100';
+                feedback.innerHTML = `<span class="font-bold text-emerald-300">Benar! (+10 poin)</span> ${q.explanation}`;
+            } else {
+                feedback.className = 'rounded-xl p-4 mb-5 text-sm sm:text-base border border-rose-400/40 bg-rose-500/15 text-rose-100';
+                feedback.innerHTML = `<span class="font-bold text-rose-300">Belum tepat.</span> ${q.explanation}`;
+            }
+
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if (currentQuizIndex < QUIZ_QUESTIONS.length - 1) {
+                currentQuizIndex++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            saveBestScore(currentScore);
+            const best = getBestScore();
+
+            document.getElementById('quiz-content').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('final-score').textContent = currentScore;
+            document.getElementById('final-best-score').textContent = best;
+            document.getElementById('best-score').textContent = best;
+
+            let msg = 'Terus belajar dan coba lagi ya!';
+            if (currentScore === 100) {
+                msg = 'Luar biasa! Kamu menjawab semua soal dengan sempurna!';
+            } else if (currentScore >= 70) {
+                msg = 'Hebat! Pengetahuanmu tentang Tata Surya sudah sangat bagus.';
+            } else if (currentScore >= 40) {
+                msg = 'Bagus! Coba buka tab Jelajah sebentar lalu main lagi.';
+            }
+            document.getElementById('quiz-result-message').textContent = msg;
+        }
+
+        // ============================================================
+        // LOGIKA TAB 3: URUTKAN
+        // ============================================================
+        let shuffledPlanets = [];
+        let orderedPlanets = [];
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function initOrderGame() {
+            shuffledPlanets = shuffleArray(PLANETS.map(p => p.name));
+            orderedPlanets = [];
+
+            const feedback = document.getElementById('order-feedback');
+            feedback.classList.add('hidden');
+            feedback.innerHTML = '';
+
+            renderOrderGame();
+        }
+
+        function renderOrderGame() {
+            document.getElementById('order-count').textContent = orderedPlanets.length;
+
+            // Tombol acak
+            const btnContainer = document.getElementById('order-buttons');
+            btnContainer.innerHTML = shuffledPlanets.map(name => {
+                const isDone = orderedPlanets.includes(name);
+                return `
+                    <button
+                        type="button"
+                        ${isDone ? 'disabled' : `onclick="pickOrderPlanet('${name}', this)"`}
+                        class="py-3 px-3 rounded-xl font-bold text-sm sm:text-base transition border ${
+                            isDone
+                                ? 'bg-slate-800/40 border-slate-700/60 text-slate-500 cursor-not-allowed line-through'
+                                : 'bg-slate-800 hover:bg-sky-500/20 border-slate-600 hover:border-sky-400 text-white cursor-pointer active:scale-95'
+                        }"
+                    >
+                        ${name}
+                    </button>
+                `;
+            }).join('');
+
+            // Daftar urutan 1 - 8
+            const listEl = document.getElementById('order-list');
+            listEl.innerHTML = PLANETS.map((planet, idx) => {
+                const filledName = orderedPlanets[idx];
+                return `
+                    <li class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 border ${
+                        filledName
+                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100'
+                            : 'bg-slate-800/40 border-slate-700/60 text-slate-500'
+                    }">
+                        <span class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                            filledName ? 'bg-emerald-400 text-slate-950' : 'bg-slate-700 text-slate-300'
+                        }">
+                            ${idx + 1}
+                        </span>
+                        <span class="font-semibold text-sm sm:text-base">
+                            ${filledName ? filledName : 'Menunggu...'}
+                        </span>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        function pickOrderPlanet(name, btnEl) {
+            const expectedName = PLANETS[orderedPlanets.length].name;
+            const feedback = document.getElementById('order-feedback');
+
+            if (name === expectedName) {
+                orderedPlanets.push(name);
+                feedback.classList.remove('hidden', 'shake');
+
+                if (orderedPlanets.length === PLANETS.length) {
+                    feedback.className = 'rounded-xl px-4 py-3 text-sm sm:text-base font-bold border border-emerald-400/50 bg-emerald-500/20 text-emerald-200 text-center';
+                    feedback.textContent = '🎉 Berhasil! Semua 8 planet berhasil diurutkan dengan benar dari Matahari (Merkurius sampai Neptunus).';
+                } else {
+                    feedback.className = 'rounded-xl px-4 py-3 text-sm sm:text-base font-semibold border border-sky-400/40 bg-sky-500/15 text-sky-200 text-center';
+                    feedback.textContent = `Benar! ${name} adalah planet ke-${orderedPlanets.length} dari Matahari.`;
+                }
+                renderOrderGame();
+            } else {
+                feedback.classList.remove('hidden', 'shake');
+                void feedback.offsetWidth; // trigger reflow untuk animasi
+                feedback.className = 'rounded-xl px-4 py-3 text-sm sm:text-base font-semibold border border-rose-400/40 bg-rose-500/15 text-rose-200 text-center shake';
+                feedback.textContent = 'Belum tepat, coba planet lain';
+
+                if (btnEl) {
+                    btnEl.classList.remove('shake');
+                    void btnEl.offsetWidth;
+                    btnEl.classList.add('shake');
+                }
+            }
+        }
+
+        // ============================================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // ============================================================
+        window.onload = function () {
+            renderPlanetGrid();
+            renderPlanetDetail();
+            startQuiz();
+            initOrderGame();
+        };
+    </script>
+</body>
+</html>

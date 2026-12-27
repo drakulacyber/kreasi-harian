@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pengingat Minum Air</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #e8f4fd; color: #123; min-height: 100vh; padding: 16px; }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 24px; text-align: center; margin: 8px 0 4px; color: #0b5fa5; }
+  .sub { text-align: center; color: #4a6b84; font-size: 14px; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(11,95,165,.12); }
+  .card h2 { font-size: 16px; margin-bottom: 10px; color: #0b5fa5; }
+  .big { font-size: 40px; font-weight: 700; text-align: center; color: #0b5fa5; }
+  .big small { font-size: 18px; color: #4a6b84; }
+  .target-line { text-align: center; color: #4a6b84; margin: 4px 0 10px; }
+  .bar-outer { height: 22px; background: #d6e9f8; border-radius: 11px; overflow: hidden; }
+  .bar-inner { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #0b5fa5); transition: width .3s; }
+  .bar-label { text-align: center; font-size: 13px; color: #4a6b84; margin-top: 6px; }
+  .status { text-align: center; font-weight: 700; font-size: 17px; margin-top: 10px; padding: 10px; border-radius: 10px; background: #fef3c7; color: #92400e; }
+  .status.done { background: #dcfce7; color: #166534; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row button { flex: 1; }
+  button { font: inherit; cursor: pointer; border: none; border-radius: 10px; padding: 12px 10px; background: #0b5fa5; color: #fff; font-weight: 600; }
+  button:hover { background: #0d73c4; }
+  button.secondary { background: #e2e8f0; color: #123; }
+  button.secondary:hover { background: #cbd5e1; }
+  button.danger { background: #fee2e2; color: #991b1b; }
+  button.small { padding: 6px 10px; font-size: 13px; }
+  input[type="number"] { font: inherit; padding: 10px; border: 2px solid #cbd5e1; border-radius: 10px; width: 100%; }
+  .custom-row { display: flex; gap: 8px; margin-top: 8px; }
+  .custom-row input { flex: 1; }
+  .custom-row button { flex: 0 0 auto; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
+  .stat b { display: block; font-size: 20px; color: #0b5fa5; }
+  .stat span { font-size: 12px; color: #4a6b84; }
+  ul { list-style: none; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px solid #e2e8f0; }
+  li:last-child { border-bottom: none; }
+  .empty { color: #4a6b84; text-align: center; padding: 12px 0; }
+  .err { color: #b91c1c; font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .foot { text-align: center; font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.5; }
+  .target-ctl { display: flex; align-items: center; gap: 8px; justify-content: center; }
+  .target-ctl button { width: 44px; padding: 8px 0; }
+  .target-ctl span { font-weight: 700; font-size: 18px; min-width: 110px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pengingat Minum Air</h1>
+  <p class="sub">Catat setiap gelas yang diminum, capai target harianmu.</p>
+
+  <div class="card">
+    <div class="big"><span id="total">0</span> <small>ml</small></div>
+    <p class="target-line">dari target <span id="targetLabel">2.500</span> ml hari ini</p>
+    <div class="bar-outer"><div class="bar-inner" id="bar"></div></div>
+    <p class="bar-label"><span id="percent">0</span>% — sisa <span id="sisa">2.500</span> ml lagi</p>
+    <p class="status" id="status">Belum tercapai — ayo minum lagi!</p>
+  </div>
+
+  <div class="card">
+    <h2>Tambah Minuman</h2>
+    <div class="row">
+      <button data-ml="200">Gelas kecil · 200 ml</button>
+      <button data-ml="300">Gelas besar · 300 ml</button>
+      <button data-ml="500">Botol · 500 ml</button>
+    </div>
+    <div class="custom-row">
+      <input type="number" id="customMl" min="50" max="2000" step="50" placeholder="Jumlah lain (ml), mis. 250">
+      <button id="btnCustom">Tambah</button>
+    </div>
+    <p class="err" id="err"></p>
+  </div>
+
+  <div class="card">
+    <h2>Target Harian</h2>
+    <div class="target-ctl">
+      <button id="targetMinus" aria-label="Kurangi target">−</button>
+      <span id="targetValue">2.500 ml</span>
+      <button id="targetPlus" aria-label="Tambah target">+</button>
+    </div>
+    <p class="bar-label">Rentang 1.000–5.000 ml, langkah 250 ml.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ringkasan</h2>
+    <div class="stat-grid">
+      <div class="stat"><b id="statGelas">0</b><span>gelas hari ini</span></div>
+      <div class="stat"><b id="statStreak">0</b><span>hari beruntun capai target</span></div>
+      <div class="stat"><b id="statRata">0</b><span>ml rata-rata gelas</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Riwayat Hari Ini</h2>
+    <ul id="list"></ul>
+    <p class="empty" id="emptyMsg">Belum ada minuman tercatat hari ini.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="secondary" id="btnResetDemo">Kembalikan Data Demo</button>
+      <button class="danger" id="btnHapusSemua">Hapus Semua</button>
+    </div>
+  </div>
+
+  <p class="foot">DATA DEMO — semua angka &amp; riwayat di aplikasi ini fiktif sebagai contoh.<br>
+  Target 2.500 ml adalah contoh umum untuk orang dewasa, bukan anjuran medis pribadi.<br>
+  Data tersimpan di perangkatmu (localStorage) dan tidak dikirim ke mana pun.</p>
+</div>
+
+<script>
+"use strict";
+/* Logika murni — bisa diuji tanpa DOM (lihat uji-logika.js). */
+var LS_KEY = "pengingat-minum-air-v1";
+var TARGET_MIN = 1000, TARGET_MAX = 5000, TARGET_STEP = 250;
+var ML_MIN = 50, ML_MAX = 2000;
+
+function todayStr(d) {
+  d = d || new Date();
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function jamStr(d) {
+  d = d || new Date();
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function demoState(date) {
+  return {
+    date: date,
+    target: 2500,
+    streak: 3,
+    lastAchieved: null,
+    entries: [
+      { id: 1, time: "07:05", ml: 300 },
+      { id: 2, time: "09:30", ml: 500 },
+      { id: 3, time: "12:15", ml: 200 }
+    ],
+    nextId: 4
+  };
+}
+function emptyState(date) {
+  return { date: date, target: 2500, streak: 0, lastAchieved: null, entries: [], nextId: 1 };
+}
+function totalMl(state) {
+  return state.entries.reduce(function (s, e) { return s + e.ml; }, 0);
+}
+function sisaMl(state) {
+  return Math.max(0, state.target - totalMl(state));
+}
+function persen(state) {
+  return Math.min(100, Math.round(totalMl(state) / state.target * 100));
+}
+function tercapai(state) {
+  return totalMl(state) >= state.target;
+}
+function rataGelas(state) {
+  if (!state.entries.length) return 0;
+  return Math.round(totalMl(state) / state.entries.length);
+}
+function validMl(ml) {
+  return Number.isFinite(ml) && ml >= ML_MIN && ml <= ML_MAX;
+}
+function tambahMinum(state, ml, time) {
+  if (!validMl(ml)) return { ok: false, error: "Jumlah harus " + ML_MIN + "–" + ML_MAX + " ml." };
+  state.entries.push({ id: state.nextId++, time: time || jamStr(), ml: ml });
+  return { ok: true };
+}
+function hapusEntri(state, id) {
+  var before = state.entries.length;
+  state.entries = state.entries.filter(function (e) { return e.id !== id; });
+  return state.entries.length < before;
+}
+function ubahTarget(state, delta) {
+  var next = state.target + delta;
+  if (next < TARGET_MIN) next = TARGET_MIN;
+  if (next > TARGET_MAX) next = TARGET_MAX;
+  state.target = next;
+  return state.target;
+}
+function aturTarget(state, ml) {
+  if (!Number.isFinite(ml) || ml < TARGET_MIN || ml > TARGET_MAX) return false;
+  state.target = Math.round(ml / TARGET_STEP) * TARGET_STEP;
+  return true;
+}
+/* Pergantian hari: kalau tanggal berubah, tutup hari lama (streak naik kalau
+   target kemarin tercapai, kalau tidak streak kembali 0) lalu mulai hari baru. */
+function gantiHari(state, newDate) {
+  if (state.date === newDate) return state;
+  var kemarinTercapai = tercapai(state);
+  var streak = kemarinTercapai ? state.streak + 1 : 0;
+  var fresh = emptyState(newDate);
+  fresh.streak = streak;
+  fresh.lastAchieved = kemarinTercapai ? state.date : state.lastAchieved;
+  return fresh;
+}
+function formatRupiahMl(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/* ---- Penyimpanan ---- */
+var store = {
+  load: function () {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !Array.isArray(s.entries) || !Number.isFinite(s.target)) return null;
+      return s;
+    } catch (e) { return null; }
+  },
+  save: function (state) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+};
+
+/* ---- UI (hanya jalan di browser) ---- */
+if (typeof document !== "undefined" && document.getElementById) {
+  var state = store.load() || demoState(todayStr());
+  state = gantiHari(state, todayStr());
+  store.save(state);
+
+  function render() {
+    var total = totalMl(state);
+    document.getElementById("total").textContent = formatRupiahMl(total);
+    document.getElementById("targetLabel").textContent = formatRupiahMl(state.target);
+    document.getElementById("targetValue").textContent = formatRupiahMl(state.target) + " ml";
+    document.getElementById("bar").style.width = persen(state) + "%";
+    document.getElementById("percent").textContent = persen(state);
+    document.getElementById("sisa").textContent = formatRupiahMl(sisaMl(state));
+    var st = document.getElementById("status");
+    if (tercapai(state)) {
+      st.textContent = "Target tercapai! Pertahankan besok.";
+      st.classList.add("done");
+    } else {
+      st.textContent = "Belum tercapai — ayo minum lagi!";
+      st.classList.remove("done");
+    }
+    document.getElementById("statGelas").textContent = state.entries.length;
+    document.getElementById("statStreak").textContent = state.streak;
+    document.getElementById("statRata").textContent = formatRupiahMl(rataGelas(state));
+    var list = document.getElementById("list");
+    list.innerHTML = "";
+    state.entries.slice().reverse().forEach(function (e) {
+      var li = document.createElement("li");
+      var span = document.createElement("span");
+      span.textContent = e.time + " — " + formatRupiahMl(e.ml) + " ml";
+      var btn = document.createElement("button");
+      btn.className = "danger small";
+      btn.textContent = "Hapus";
+      btn.addEventListener("click", function () {
+        hapusEntri(state, e.id);
+        store.save(state);
+        render();
+      });
+      li.appendChild(span);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    document.getElementById("emptyMsg").style.display = state.entries.length ? "none" : "block";
+  }
+
+  document.querySelectorAll("[data-ml]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var r = tambahMinum(state, parseInt(btn.getAttribute("data-ml"), 10));
+      if (r.ok) {
+        document.getElementById("err").textContent = "";
+        store.save(state);
+        render();
+      }
+    });
+  });
+  document.getElementById("btnCustom").addEventListener("click", function () {
+    var ml = parseInt(document.getElementById("customMl").value, 10);
+    var r = tambahMinum(state, ml);
+    var errEl = document.getElementById("err");
+    if (!r.ok) { errEl.textContent = r.error; return; }
+    errEl.textContent = "";
+    document.getElementById("customMl").value = "";
+    store.save(state);
+    render();
+  });
+  document.getElementById("targetMinus").addEventListener("click", function () {
+    ubahTarget(state, -TARGET_STEP); store.save(state); render();
+  });
+  document.getElementById("targetPlus").addEventListener("click", function () {
+    ubahTarget(state, TARGET_STEP); store.save(state); render();
+  });
+  document.getElementById("btnResetDemo").addEventListener("click", function () {
+    state = demoState(todayStr()); store.save(state); render();
+  });
+  document.getElementById("btnHapusSemua").addEventListener("click", function () {
+    state = emptyState(todayStr());
+    state.streak = 0;
+    store.save(state); render();
+  });
+  render();
+}
+</script>
+</body>
+</html>

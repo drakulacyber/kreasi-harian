@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timer Fokus Pomodoro — 1 Hari 1 Kreasi (11 Des 2026)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f1ea; color: #2b2b2b; padding: 16px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; text-align: center; margin-bottom: 4px; }
+  .sub { text-align: center; color: #6b6b6b; font-size: .85rem; margin-bottom: 16px; }
+  .demo { background: #fff7cc; border: 1px solid #e6c200; color: #6b5800; border-radius: 8px; padding: 8px 12px; font-size: .8rem; margin-bottom: 16px; text-align: center; }
+  .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-bottom: 14px; }
+  .modes { display: flex; gap: 8px; margin-bottom: 14px; }
+  .modes button { flex: 1; padding: 10px 4px; border: 1px solid #ddd; background: #f7f7f7; border-radius: 10px; font-size: .85rem; cursor: pointer; }
+  .modes button.aktif { background: #c0392b; color: #fff; border-color: #c0392b; font-weight: 700; }
+  .modes button.aktif.istirahat { background: #277da1; border-color: #277da1; }
+  .modes button.aktif.panjang { background: #2e7d32; border-color: #2e7d32; }
+  .timer { text-align: center; }
+  #waktu { font-size: 4rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  #labelSesi { font-size: .95rem; color: #6b6b6b; margin-top: 2px; }
+  .bar { height: 10px; background: #eee; border-radius: 6px; overflow: hidden; margin: 14px 0; }
+  #isiBar { height: 100%; width: 0%; background: #c0392b; transition: width .3s linear; }
+  .tombol { display: flex; gap: 8px; }
+  .tombol button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; cursor: pointer; }
+  #btnMulai { background: #c0392b; color: #fff; font-weight: 700; }
+  #btnMulai.jalan { background: #e67e22; }
+  #btnReset, #btnLewat { background: #eee; }
+  .siklus { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+  .titik { width: 14px; height: 14px; border-radius: 50%; background: #ddd; border: 2px solid #ccc; }
+  .titik.selesai { background: #c0392b; border-color: #c0392b; }
+  .pengaturan label { display: block; font-size: .85rem; margin: 8px 0 4px; color: #555; }
+  .pengaturan input[type=number] { width: 90px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+  .pengaturan .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
+  .cek { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .9rem; }
+  .stat { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; }
+  .stat b { display: block; font-size: 1.5rem; }
+  .stat span { font-size: .78rem; color: #6b6b6b; }
+  .tugas-form { display: flex; gap: 8px; }
+  .tugas-form input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 10px; font-size: 1rem; }
+  .tugas-form button { padding: 10px 16px; border: none; border-radius: 10px; background: #c0392b; color: #fff; font-weight: 700; cursor: pointer; }
+  ul.tugas { list-style: none; margin-top: 12px; }
+  ul.tugas li { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid #f0f0f0; }
+  ul.tugas li.selesai span.nama { text-decoration: line-through; color: #999; }
+  ul.tugas input[type=checkbox] { width: 20px; height: 20px; }
+  ul.tugas .nama { flex: 1; }
+  ul.tugas .hapus { background: none; border: none; font-size: 1.1rem; cursor: pointer; color: #c0392b; }
+  .kosong { text-align: center; color: #999; font-size: .9rem; padding: 12px 0; }
+  .aksi-bawah { display: flex; gap: 8px; margin-top: 12px; }
+  .aksi-bawah button { flex: 1; padding: 10px; border: 1px solid #ddd; background: #f7f7f7; border-radius: 10px; cursor: pointer; }
+  #pesan { text-align: center; min-height: 1.4em; font-weight: 700; color: #2e7d32; margin-top: 8px; }
+  .footer { text-align: center; color: #999; font-size: .75rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍅 Timer Fokus Pomodoro</h1>
+  <p class="sub">Fokus 25 menit, istirahat 5 menit — 4 sesi lalu istirahat panjang.</p>
+  <div class="demo">⚠️ DATA DEMO — semua tugas &amp; angka contoh fiktif, bukan data sungguhan. Bukan anjuran medis.</div>
+
+  <div class="card">
+    <div class="modes">
+      <button id="modeFokus" class="aktif" type="button">Fokus</button>
+      <button id="modeIstirahat" type="button">Istirahat</button>
+      <button id="modePanjang" type="button">Istirahat Panjang</button>
+    </div>
+    <div class="timer">
+      <div id="waktu">25:00</div>
+      <div id="labelSesi">Sesi fokus 1 dari 4</div>
+      <div class="bar"><div id="isiBar"></div></div>
+      <div class="tombol">
+        <button id="btnMulai" type="button">▶ Mulai</button>
+        <button id="btnReset" type="button">↺ Ulang</button>
+        <button id="btnLewat" type="button">Lewati ⏭</button>
+      </div>
+      <div class="siklus" id="siklus"></div>
+      <div id="pesan"></div>
+    </div>
+  </div>
+
+  <div class="card pengaturan">
+    <h2 style="font-size:1.05rem;margin-bottom:6px;">⚙️ Atur Durasi (menit)</h2>
+    <div class="row">
+      <div><label for="inFokus">Fokus (15–60)</label><input id="inFokus" type="number" min="15" max="60" step="5" value="25"></div>
+      <div><label for="inIstirahat">Istirahat (1–30)</label><input id="inIstirahat" type="number" min="1" max="30" step="1" value="5"></div>
+      <div><label for="inPanjang">Istirahat panjang (10–45)</label><input id="inPanjang" type="number" min="10" max="45" step="5" value="15"></div>
+    </div>
+    <label class="cek"><input id="inBunyi" type="checkbox" checked> Bunyi "ting" saat sesi selesai (bukan musik)</label>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.05rem;margin-bottom:10px;">📊 Hari Ini</h2>
+    <div class="stat">
+      <div><b id="statSesi">0</b><span>Sesi fokus selesai</span></div>
+      <div><b id="statMenit">0 mnt</b><span>Total menit fokus</span></div>
+      <div><b id="statStreak">0 hari</b><span>Streak hari fokus</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.05rem;margin-bottom:10px;">✅ Daftar Tugas</h2>
+    <div class="tugas-form">
+      <input id="inTugas" type="text" maxlength="80" placeholder="Tulis tugas, mis. Hafal 10 kata baru">
+      <button id="btnTambahTugas" type="button">+ Tambah</button>
+    </div>
+    <ul class="tugas" id="daftarTugas"></ul>
+    <div class="aksi-bawah">
+      <button id="btnHapusSelesai" type="button">Hapus yang selesai</button>
+      <button id="btnKembalikanDemo" type="button">↺ Kembalikan data demo</button>
+    </div>
+  </div>
+
+  <p class="footer">Kreasi harian 11 Des 2026 — satu file HTML, tanpa internet, tanpa musik.</p>
+</div>
+
+<script>
+"use strict";
+/* Timer Fokus Pomodoro — logika murni (bisa diuji tanpa DOM) + pengikat DOM. */
+var KUNCI = "pomodoro_2026_12_11";
+var BATAS = { fokus: { min: 15, maks: 60 }, istirahat: { min: 1, maks: 30 }, panjang: { min: 10, maks: 45 } };
+
+function formatWaktu(detik) {
+  detik = Math.max(0, Math.floor(detik));
+  var m = Math.floor(detik / 60), s = detik % 60;
+  return (m < 10 ? "0" + m : "" + m) + ":" + (s < 10 ? "0" + s : "" + s);
+}
+function clampDurasi(mode, nilai) {
+  var b = BATAS[mode];
+  if (!b) return null;
+  nilai = Math.floor(Number(nilai));
+  if (!isFinite(nilai)) return b.min;
+  return Math.min(b.maks, Math.max(b.min, nilai));
+}
+function durasiMode(mode, durasi) {
+  return (durasi[mode] || BATAS[mode].min) * 60;
+}
+/* Mode berikutnya setelah satu sesi selesai.
+   Fokus ke-(n): kalau sesiFokus % 4 == 0 -> panjang, kalau tidak -> istirahat.
+   Istirahat/panjang -> kembali fokus. */
+function modeBerikutnya(mode, sesiFokus) {
+  if (mode === "fokus") return (sesiFokus % 4 === 0) ? "panjang" : "istirahat";
+  return "fokus";
+}
+function labelSesi(mode, sesiFokus) {
+  if (mode === "fokus") return "Sesi fokus " + ((sesiFokus % 4) + 1) + " dari 4";
+  if (mode === "istirahat") return "Istirahat sebentar — minum & regangkan badan";
+  return "Istirahat panjang — kamu sudah menyelesaikan 4 sesi!";
+}
+function persenSelesai(total, sisa) {
+  if (!total || total <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((total - sisa) / total * 100)));
+}
+function dataDemo() {
+  return {
+    durasi: { fokus: 25, istirahat: 5, panjang: 15 },
+    bunyi: true,
+    sesiHariIni: 0,
+    menitFokus: 0,
+    streak: 0,
+    tanggalTerakhir: null,
+    tugas: [
+      { id: 1, nama: "Hafal 10 kata bahasa Inggris baru", selesai: false },
+      { id: 2, nama: "Baca 1 bab buku sejarah Islam", selesai: false },
+      { id: 3, nama: "Latihan mengetik 10 jari 15 menit", selesai: true }
+    ],
+    idBerikut: 4
+  };
+}
+function validasiData(d) {
+  if (!d || typeof d !== "object") return null;
+  if (!d.durasi || typeof d.durasi !== "object") return null;
+  if (!Array.isArray(d.tugas)) return null;
+  if (typeof d.sesiHariIni !== "number" || typeof d.menitFokus !== "number" ||
+      typeof d.streak !== "number" || typeof d.idBerikut !== "number") return null;
+  for (var i = 0; i < d.tugas.length; i++) {
+    var t = d.tugas[i];
+    if (!t || typeof t.nama !== "string" || typeof t.selesai !== "boolean" || typeof t.id !== "number") return null;
+  }
+  return d;
+}
+function tambahTugas(data, nama) {
+  nama = (nama || "").trim();
+  if (!nama) return { ok: false, alasan: "Nama tugas kosong" };
+  if (nama.length > 80) return { ok: false, alasan: "Nama tugas maksimal 80 huruf" };
+  var t = { id: data.idBerikut, nama: nama, selesai: false };
+  data.tugas.push(t);
+  data.idBerikut += 1;
+  return { ok: true, tugas: t };
+}
+function hapusTugas(data, id) {
+  var sebelum = data.tugas.length;
+  data.tugas = data.tugas.filter(function (t) { return t.id !== id; });
+  return data.tugas.length < sebelum;
+}
+function tugasSelesai(data) { return data.tugas.filter(function (t) { return t.selesai; }).length; }
+/* Ganti hari: kalau tanggal berbeda dari yang tersimpan, sesi hari ini direset.
+   Streak naik kalau kemarin ada sesi fokus; kalau kemarin kosong, streak kembali 0. */
+function sambutHariBaru(data, tanggalHariIni, kemarinAdaSesi) {
+  if (data.tanggalTerakhir === tanggalHariIni) return data;
+  if (data.tanggalTerakhir !== null) {
+    data.streak = kemarinAdaSesi ? data.streak + 1 : 0;
+  }
+  data.sesiHariIni = 0;
+  data.menitFokus = 0;
+  data.tanggalTerakhir = tanggalHariIni;
+  return data;
+}
+function catatSesiFokus(data, durasiMenit) {
+  data.sesiHariIni += 1;
+  data.menitFokus += durasiMenit;
+  return data;
+}
+
+/* ---------- Pengikat DOM ---------- */
+var data = dataDemo();
+var mode = "fokus";
+var total = durasiMode("fokus", data.durasi);
+var sisa = total;
+var jalan = false;
+var timerId = null;
+
+function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(data)); } catch (e) {} }
+function muat() {
+  try {
+    var mentah = localStorage.getItem(KUNCI);
+    if (!mentah) return;
+    var d = validasiData(JSON.parse(mentah));
+    if (d) data = d;
+  } catch (e) { /* data rusak -> tetap pakai demo */ }
+}
+function hariIniStr() {
+  var t = new Date();
+  return t.getFullYear() + "-" + (t.getMonth() + 1) + "-" + t.getDate();
+}
+function bunyiTing() {
+  if (!data.bunyi) return;
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.9);
+  } catch (e) {}
+}
+function tampil() {
+  document.getElementById("waktu").textContent = formatWaktu(sisa);
+  document.getElementById("labelSesi").textContent = labelSesi(mode, data.sesiHariIni);
+  document.getElementById("isiBar").style.width = persenSelesai(total, sisa) + "%";
+  document.getElementById("isiBar").style.background =
+    mode === "fokus" ? "#c0392b" : mode === "istirahat" ? "#277da1" : "#2e7d32";
+  document.getElementById("btnMulai").textContent = jalan ? "⏸ Jeda" : "▶ Mulai";
+  document.getElementById("btnMulai").classList.toggle("jalan", jalan);
+  var btns = { fokus: "modeFokus", istirahat: "modeIstirahat", panjang: "modePanjang" };
+  Object.keys(btns).forEach(function (m) {
+    var b = document.getElementById(btns[m]);
+    b.classList.toggle("aktif", m === mode);
+    b.classList.toggle("istirahat", m === "istirahat" && m === mode);
+    b.classList.toggle("panjang", m === "panjang" && m === mode);
+  });
+  var siklus = document.getElementById("siklus");
+  siklus.innerHTML = "";
+  for (var i = 0; i < 4; i++) {
+    var d = document.createElement("span");
+    d.className = "titik" + (i < (data.sesiHariIni % 4) ? " selesai" : "");
+    siklus.appendChild(d);
+  }
+  document.getElementById("statSesi").textContent = data.sesiHariIni;
+  document.getElementById("statMenit").textContent = data.menitFokus + " mnt";
+  document.getElementById("statStreak").textContent = data.streak + " hari";
+  var daftar = document.getElementById("daftarTugas");
+  daftar.innerHTML = "";
+  if (data.tugas.length === 0) {
+    var p = document.createElement("p");
+    p.className = "kosong"; p.textContent = "Belum ada tugas — tambah satu di atas.";
+    daftar.appendChild(p);
+  }
+  data.tugas.forEach(function (t) {
+    var li = document.createElement("li");
+    if (t.selesai) li.className = "selesai";
+    var cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = t.selesai;
+    cb.addEventListener("change", function () { t.selesai = cb.checked; simpan(); tampil(); });
+    var nm = document.createElement("span");
+    nm.className = "nama"; nm.textContent = t.nama;
+    var x = document.createElement("button");
+    x.className = "hapus"; x.type = "button"; x.textContent = "✕";
+    x.addEventListener("click", function () { hapusTugas(data, t.id); simpan(); tampil(); });
+    li.appendChild(cb); li.appendChild(nm); li.appendChild(x);
+    daftar.appendChild(li);
+  });
+}
+function aturMode(m, pesan) {
+  berhenti();
+  mode = m;
+  total = durasiMode(m, data.durasi);
+  sisa = total;
+  if (pesan) document.getElementById("pesan").textContent = pesan;
+  tampil();
+}
+function berhenti() { jalan = false; if (timerId) { clearInterval(timerId); timerId = null; } }
+function detikBerjalan() {
+  if (sisa > 0) { sisa -= 1; tampil(); return; }
+  berhenti();
+  bunyiTing();
+  if (mode === "fokus") {
+    catatSesiFokus(data, data.durasi.fokus);
+    simpan();
+    var berikut = modeBerikutnya("fokus", data.sesiHariIni);
+    aturMode(berikut, "🎉 Sesi fokus selesai! Waktunya " + (berikut === "panjang" ? "istirahat panjang." : "istirahat."));
+  } else {
+    aturMode("fokus", "Istirahat selesai — ayo fokus lagi! 💪");
+  }
+}
+function mulaiJeda() {
+  if (jalan) { berhenti(); tampil(); return; }
+  if (sisa <= 0) { sisa = total; }
+  jalan = true;
+  document.getElementById("pesan").textContent = "";
+  timerId = setInterval(detikBerjalan, 1000);
+  tampil();
+}
+function init() {
+  muat();
+  var kemarinAda = data.sesiHariIni > 0;
+  sambutHariBaru(data, hariIniStr(), kemarinAda);
+  simpan();
+  document.getElementById("inFokus").value = data.durasi.fokus;
+  document.getElementById("inIstirahat").value = data.durasi.istirahat;
+  document.getElementById("inPanjang").value = data.durasi.panjang;
+  document.getElementById("inBunyi").checked = data.bunyi;
+  document.getElementById("modeFokus").addEventListener("click", function () { aturMode("fokus"); });
+  document.getElementById("modeIstirahat").addEventListener("click", function () { aturMode("istirahat"); });
+  document.getElementById("modePanjang").addEventListener("click", function () { aturMode("panjang"); });
+  document.getElementById("btnMulai").addEventListener("click", mulaiJeda);
+  document.getElementById("btnReset").addEventListener("click", function () { aturMode(mode); });
+  document.getElementById("btnLewat").addEventListener("click", function () {
+    if (mode === "fokus") { catatSesiFokus(data, data.durasi.fokus); simpan(); }
+    aturMode(modeBerikutnya(mode, data.sesiHariIni));
+  });
+  [["inFokus", "fokus"], ["inIstirahat", "istirahat"], ["inPanjang", "panjang"]].forEach(function (pas) {
+    document.getElementById(pas[0]).addEventListener("change", function (e) {
+      data.durasi[pas[1]] = clampDurasi(pas[1], e.target.value);
+      e.target.value = data.durasi[pas[1]];
+      simpan(); aturMode(mode);
+    });
+  });
+  document.getElementById("inBunyi").addEventListener("change", function (e) { data.bunyi = e.target.checked; simpan(); });
+  document.getElementById("btnTambahTugas").addEventListener("click", function () {
+    var inp = document.getElementById("inTugas");
+    var r = tambahTugas(data, inp.value);
+    if (!r.ok) { alert(r.alasan); return; }
+    inp.value = ""; simpan(); tampil();
+  });
+  document.getElementById("inTugas").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("btnTambahTugas").click();
+  });
+  document.getElementById("btnHapusSelesai").addEventListener("click", function () {
+    data.tugas = data.tugas.filter(function (t) { return !t.selesai; });
+    simpan(); tampil();
+  });
+  document.getElementById("btnKembalikanDemo").addEventListener("click", function () {
+    data = dataDemo(); simpan(); aturMode("fokus", "Data demo dikembalikan.");
+  });
+  tampil();
+}
+if (typeof document !== "undefined" && document.getElementById) init();
+</script>
+</body>
+</html>

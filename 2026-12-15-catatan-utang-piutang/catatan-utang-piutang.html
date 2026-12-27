@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catatan Utang-Piutang</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar ringan */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 pb-12">
+
+  <!-- Header & Banner Demo -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Ikon Dompet/Buku Catatan SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">
+            Catatan Utang-Piutang
+          </h1>
+          <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 mt-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+            </svg>
+            DATA DEMO — nama &amp; angka fiktif
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button
+          id="btn-reset-demo"
+          type="button"
+          class="text-xs font-medium px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 active:scale-[0.98] transition flex items-center gap-1.5 shadow-2xs"
+          title="Kembalikan 6 catatan demo awal"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Kembalikan Data Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Notifikasi Toast Inline (Pengganti alert) -->
+    <div id="toast-box" class="hidden rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between shadow-sm transition-all">
+      <span id="toast-message"></span>
+      <button type="button" id="toast-close" class="ml-3 text-current opacity-70 hover:opacity-100 font-bold">&times;</button>
+    </div>
+
+    <!-- 4 Kartu Ringkasan -->
+    <section aria-label="Ringkasan Keuangan" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <!-- Total Piutang -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium text-slate-500">Total Piutang</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        </div>
+        <p id="stat-piutang" class="text-base sm:text-lg font-bold text-emerald-700 truncate">Rp0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Sisa orang berutang ke saya</p>
+      </div>
+
+      <!-- Total Utang Saya -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium text-slate-500">Total Utang Saya</span>
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+        </div>
+        <p id="stat-utang" class="text-base sm:text-lg font-bold text-rose-700 truncate">Rp0</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Sisa belum lunas</p>
+      </div>
+
+      <!-- Jatuh Tempo <= 7 Hari -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium text-slate-500">Jatuh Tempo &le;7 Hari</span>
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        </div>
+        <p id="stat-jatuh-tempo" class="text-base sm:text-lg font-bold text-amber-600">0 catatan</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Termasuk hari ini</p>
+      </div>
+
+      <!-- Sudah Lunas -->
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium text-slate-500">Sudah Lunas</span>
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+        </div>
+        <p id="stat-lunas" class="text-base sm:text-lg font-bold text-slate-800">0 catatan</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Catatan selesai</p>
+      </div>
+    </section>
+
+    <!-- Form Tambah Catatan (Collapsible di HP atau langsung terbuka rapi) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      <button
+        type="button"
+        id="toggle-form-btn"
+        class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-100/70 transition"
+      >
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm font-bold">+</span>
+          <span class="font-semibold text-sm sm:text-base text-slate-900">Tambah Catatan Baru</span>
+        </div>
+        <svg id="toggle-form-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <form id="form-tambah" class="p-4 border-t border-slate-100 space-y-3.5">
+        <!-- Pesan Error Validasi -->
+        <div id="form-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Nama -->
+          <div>
+            <label for="input-nama" class="block text-xs font-semibold text-slate-700 mb-1">
+              Nama Orang / Pihak <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="input-nama"
+              placeholder="Contoh: Budi Santoso"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
+            />
+          </div>
+
+          <!-- Jenis -->
+          <div>
+            <label for="input-jenis" class="block text-xs font-semibold text-slate-700 mb-1">
+              Jenis Catatan <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="input-jenis"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
+            >
+              <option value="Piutang">Piutang (Orang berutang ke saya)</option>
+              <option value="Utang">Utang (Saya berutang ke orang)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Nominal -->
+          <div>
+            <label for="input-nominal" class="block text-xs font-semibold text-slate-700 mb-1">
+              Nominal (Rp) <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="number"
+              id="input-nominal"
+              min="1"
+              step="any"
+              placeholder="Contoh: 150000"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
+            />
+          </div>
+
+          <!-- Tanggal Jatuh Tempo -->
+          <div>
+            <label for="input-jatuh-tempo" class="block text-xs font-semibold text-slate-700 mb-1">
+              Tanggal Jatuh Tempo <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="date"
+              id="input-jatuh-tempo"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
+            />
+          </div>
+        </div>
+
+        <!-- Catatan Singkat -->
+        <div>
+          <label for="input-catatan" class="block text-xs font-semibold text-slate-700 mb-1">
+            Catatan Singkat (Opsional)
+          </label>
+          <input
+            type="text"
+            id="input-catatan"
+            placeholder="Contoh: Patungan makan siang kantor"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
+          />
+        </div>
+
+        <div class="pt-1 flex justify-end">
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+          >
+            Simpan Catatan
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filter & Daftar Catatan -->
+    <section class="space-y-3">
+      <!-- Bar Filter -->
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist" aria-label="Filter Catatan">
+        <div class="flex items-center gap-1.5" id="filter-container">
+          <button type="button" data-filter="Semua" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white shadow-2xs">
+            Semua
+          </button>
+          <button type="button" data-filter="Piutang" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+            Piutang
+          </button>
+          <button type="button" data-filter="Utang" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+            Utang
+          </button>
+          <button type="button" data-filter="Belum Lunas" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+            Belum Lunas
+          </button>
+          <button type="button" data-filter="Lunas" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+            Lunas
+          </button>
+        </div>
+      </div>
+
+      <!-- Daftar Kartu Catatan -->
+      <div id="records-list" class="space-y-3">
+        <!-- Dirender melalui JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Pembayaran -->
+  <div
+    id="modal-bayar"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-bayar-title"
+  >
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="modal-bayar-title" class="text-base font-bold text-slate-900">Catat Pembayaran</h2>
+        <button type="button" id="modal-bayar-close" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-bayar" class="p-5 space-y-4">
+        <input type="hidden" id="bayar-record-id" />
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-1">
+          <div class="flex justify-between text-xs text-slate-500">
+            <span>Pihak / Nama:</span>
+            <span id="bayar-info-nama" class="font-semibold text-slate-800">-</span>
+          </div>
+          <div class="flex justify-between text-xs text-slate-500">
+            <span>Jenis:</span>
+            <span id="bayar-info-jenis" class="font-semibold">-</span>
+          </div>
+          <div class="flex justify-between text-sm pt-1 border-t border-slate-200/70">
+            <span class="font-medium text-slate-600">Sisa Tagihan:</span>
+            <span id="bayar-info-sisa" class="font-bold text-slate-900">Rp0</span>
+          </div>
+        </div>
+
+        <div id="bayar-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 text-xs font-medium"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-jumlah-bayar" class="block text-xs font-semibold text-slate-700">
+              Jumlah Bayar (Rp)
+            </label>
+            <button
+              type="button"
+              id="btn-bayar-penuh"
+              class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 underline"
+            >
+              Bayar Lunas Semua
+            </button>
+          </div>
+          <input
+            type="number"
+            id="input-jumlah-bayar"
+            min="1"
+            step="any"
+            placeholder="Masukkan nominal bayar"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          />
+          <p class="text-[11px] text-slate-400 mt-1">
+            Jika jumlah melebihi sisa, otomatis dipotong sebesar sisa tagihan.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="modal-bayar-batal"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm"
+          >
+            Simpan Pembayaran
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus / Reset (Pengganti confirm()) -->
+  <div
+    id="modal-konfirmasi"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <h3 id="konfirmasi-judul" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+      <p id="konfirmasi-pesan" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          id="konfirmasi-batal"
+          class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          id="konfirmasi-ya"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm"
+        >
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Kunci penyimpanan localStorage
+     */
+    const STORAGE_KEY = 'catatan_utang_piutang_v1';
+
+    /**
+     * Helper untuk mendapatkan string tanggal YYYY-MM-DD relatif terhadap hari ini
+     * @param {number} offsetDays - Selisih hari dari hari ini
+     * @returns {string} Tanggal format YYYY-MM-DD
+     */
+    function getRelativeDateStr(offsetDays) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + offsetDays);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    /**
+     * Generator 6 data demo fiktif awal (campuran Piutang & Utang, Lunas, Jatuh Tempo dekat, Lewat)
+     */
+    function createDemoData() {
+      return [
+        {
+          id: 'demo-1',
+          nama: 'Raka Pratama',
+          jenis: 'Piutang',
+          nominalAwal: 500000,
+          sudahDibayar: 200000,
+          jatuhTempo: getRelativeDateStr(2), // Jatuh tempo 2 hari lagi (<= 7 hari)
+          catatan: 'Pinjaman dana darurat servis motor',
+        },
+        {
+          id: 'demo-2',
+          nama: 'Siti Rahmawati',
+          jenis: 'Utang',
+          nominalAwal: 350000,
+          sudahDibayar: 0,
+          jatuhTempo: getRelativeDateStr(-3), // Lewat 3 hari
+          catatan: 'Talangan belanja kebutuhan bulanan',
+        },
+        {
+          id: 'demo-3',
+          nama: 'Dimas Saputra',
+          jenis: 'Piutang',
+          nominalAwal: 150000,
+          sudahDibayar: 150000,
+          jatuhTempo: getRelativeDateStr(-5), // Sudah lunas
+          catatan: 'Patungan tiket konser & parkir',
+        },
+        {
+          id: 'demo-4',
+          nama: 'Warung Bu Ningsih',
+          jenis: 'Utang',
+          nominalAwal: 120000,
+          sudahDibayar: 50000,
+          jatuhTempo: getRelativeDateStr(0), // Jatuh tempo hari ini (<= 7 hari)
+          catatan: 'Katering makan siang minggu lalu',
+        },
+        {
+          id: 'demo-5',
+          nama: 'Ayu Lestari',
+          jenis: 'Piutang',
+          nominalAwal: 750000,
+          sudahDibayar: 0,
+          jatuhTempo: getRelativeDateStr(14), // Belum lunas (> 7 hari)
+          catatan: 'Cicilan pembelian ponsel bekas',
+        },
+        {
+          id: 'demo-6',
+          nama: 'Hendra Wijaya',
+          jenis: 'Utang',
+          nominalAwal: 250000,
+          sudahDibayar: 250000,
+          jatuhTempo: getRelativeDateStr(5), // Sudah lunas
+          catatan: 'Iuran kas futsal & sewa lapangan',
+        },
+      ];
+    }
+
+    /**
+     * State aplikasi
+     */
+    let records = [];
+    let currentFilter = 'Semua';
+    let pendingConfirmAction = null;
+
+    /**
+     * Format angka ke format Rupiah Indonesia (contoh: Rp100.000)
+     * @param {number} amount
+     * @returns {string}
+     */
+    function formatRupiah(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return 'Rp' + num.toLocaleString('id-ID');
+    }
+
+    /**
+     * Format tanggal YYYY-MM-DD menjadi format Indonesia yang mudah dibaca (mis. 15 Des 2026)
+     * @param {string} dateStr
+     * @returns {string}
+     */
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const bulan = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      ];
+      const y = parts[0];
+      const m = parseInt(parts[1], 10) - 1;
+      const d = parseInt(parts[2], 10);
+      return `${d} ${bulan[m] || ''} ${y}`;
+    }
+
+    /**
+     * Menghitung sisa & status catatan berdasarkan aturan wajib:
+     * - Lunas jika sisa 0
+     * - Lewat jika belum lunas dan tanggal sudah lewat
+     * - Jatuh Tempo jika belum lunas dan jatuh tempo <= 7 hari (termasuk hari ini)
+     * - Selain itu Belum Lunas
+     * @param {object} item
+     */
+    function getRecordStatusInfo(item) {
+      const sisa = Math.max(0, item.nominalAwal - item.sudahDibayar);
+      if (sisa === 0) {
+        return {
+          sisa: 0,
+          status: 'Lunas',
+          isLunas: true,
+          isDueWithin7Days: false,
+          diffDays: 0,
+        };
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const dueParts = item.jatuhTempo.split('-');
+      const dueDate = new Date(
+        parseInt(dueParts[0], 10),
+        parseInt(dueParts[1], 10) - 1,
+        parseInt(dueParts[2], 10)
+      );
+      dueDate.setHours(0, 0, 0, 0);
+
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const diffDays = Math.round((dueDate - today) / msPerDay);
+
+      if (diffDays < 0) {
+        return {
+          sisa,
+          status: 'Lewat',
+          isLunas: false,
+          isDueWithin7Days: false,
+          diffDays,
+        };
+      }
+
+      if (diffDays <= 7) {
+        return {
+          sisa,
+          status: 'Jatuh Tempo',
+          isLunas: false,
+          isDueWithin7Days: true,
+          diffDays,
+        };
+      }
+
+      return {
+        sisa,
+        status: 'Belum Lunas',
+        isLunas: false,
+        isDueWithin7Days: false,
+        diffDays,
+      };
+    }
+
+    /**
+     * Muat data dari localStorage; jika belum ada, inisialisasi dengan 6 data demo
+     */
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          records = createDemoData();
+          saveRecords();
+        } else {
+          const parsed = JSON.parse(raw);
+          records = Array.isArray(parsed) ? parsed : createDemoData();
+        }
+      } catch (e) {
+        records = createDemoData();
+      }
+    }
+
+    /**
+     * Simpan data ke localStorage
+     */
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        showToast('Gagal menyimpan data ke penyimpanan browser.', 'error');
+      }
+    }
+
+    /**
+     * Menampilkan pesan notifikasi singkat di atas halaman
+     */
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+
+      box.classList.remove(
+        'hidden',
+        'bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200',
+        'bg-rose-50', 'text-rose-800', 'border-rose-200',
+        'bg-slate-800', 'text-white'
+      );
+
+      if (type === 'error') {
+        box.classList.add('bg-rose-50', 'text-rose-800', 'border', 'border-rose-200');
+      } else {
+        box.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+      }
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3500);
+    }
+
+    /**
+     * Memperbarui 4 kartu ringkasan otomatis
+     */
+    function renderSummary() {
+      let totalPiutang = 0;
+      let totalUtang = 0;
+      let countJatuhTempo7Hari = 0;
+      let countLunas = 0;
+
+      records.forEach((item) => {
+        const info = getRecordStatusInfo(item);
+        if (info.isLunas) {
+          countLunas += 1;
+        } else {
+          if (item.jenis === 'Piutang') {
+            totalPiutang += info.sisa;
+          } else if (item.jenis === 'Utang') {
+            totalUtang += info.sisa;
+          }
+
+          if (info.isDueWithin7Days) {
+            countJatuhTempo7Hari += 1;
+          }
+        }
+      });
+
+      document.getElementById('stat-piutang').textContent = formatRupiah(totalPiutang);
+      document.getElementById('stat-utang').textContent = formatRupiah(totalUtang);
+      document.getElementById('stat-jatuh-tempo').textContent = `${countJatuhTempo7Hari} catatan`;
+      document.getElementById('stat-lunas').textContent = `${countLunas} catatan`;
+    }
+
+    /**
+     * Escape HTML untuk mencegah XSS dari input teks pengguna
+     */
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    /**
+     * Render daftar catatan sesuai filter yang dipilih
+     */
+    function renderRecords() {
+      const container = document.getElementById('records-list');
+
+      const filtered = records.filter((item) => {
+        const info = getRecordStatusInfo(item);
+        if (currentFilter === 'Semua') return true;
+        if (currentFilter === 'Piutang') return item.jenis === 'Piutang';
+        if (currentFilter === 'Utang') return item.jenis === 'Utang';
+        if (currentFilter === 'Belum Lunas') return !info.isLunas;
+        if (currentFilter === 'Lunas') return info.isLunas;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">Tidak ada catatan pada kategori "${escapeHtml(currentFilter)}"</p>
+            <p class="text-xs text-slate-400">Tambahkan catatan baru di atas atau pilih filter lainnya.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const info = getRecordStatusInfo(item);
+          const progressPct = item.nominalAwal > 0
+            ? Math.min(100, Math.round((item.sudahDibayar / item.nominalAwal) * 100))
+            : 100;
+
+          // Badge Jenis (Piutang / Utang)
+          const jenisBadgeClass =
+            item.jenis === 'Piutang'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200';
+
+          // Badge Status (Lunas / Lewat / Jatuh Tempo / Belum Lunas)
+          let statusBadgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+          if (info.status === 'Lunas') {
+            statusBadgeClass = 'bg-sky-50 text-sky-700 border-sky-200';
+          } else if (info.status === 'Lewat') {
+            statusBadgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
+          } else if (info.status === 'Jatuh Tempo') {
+            statusBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+          }
+
+          // Keterangan hari jatuh tempo
+          let dueNote = '';
+          if (!info.isLunas) {
+            if (info.diffDays < 0) {
+              dueNote = ` (Lewat ${Math.abs(info.diffDays)} hari)`;
+            } else if (info.diffDays === 0) {
+              dueNote = ' (Hari ini)';
+            } else if (info.diffDays <= 7) {
+              dueNote = ` (${info.diffDays} hari lagi)`;
+            }
+          }
+
+          return `
+            <article class="bg-white rounded-2xl border ${info.isLunas ? 'border-slate-200/80 opacity-90' : 'border-slate-200'} p-4 shadow-2xs transition hover:border-slate-300">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h3 class="font-bold text-base text-slate-900 truncate">${escapeHtml(item.nama)}</h3>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${jenisBadgeClass}">
+                      ${escapeHtml(item.jenis)}
+                    </span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusBadgeClass}">
+                      ${escapeHtml(info.status)}
+                    </span>
+                  </div>
+                  ${
+                    item.catatan
+                      ? `<p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(item.catatan)}</p>`
+                      : `<p class="text-xs text-slate-400 italic">Tanpa catatan</p>`
+                  }
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex items-center gap-2 shrink-0">
+                  ${
+                    !info.isLunas
+                      ? `<button
+                          type="button"
+                          data-action="bayar"
+                          data-id="${escapeHtml(item.id)}"
+                          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
+                        >
+                          Bayar
+                        </button>`
+                      : ''
+                  }
+                  <button
+                    type="button"
+                    data-action="hapus"
+                    data-id="${escapeHtml(item.id)}"
+                    class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer"
+                    title="Hapus catatan"
+                    aria-label="Hapus catatan ${escapeHtml(item.nama)}"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Rincian Nominal & Jatuh Tempo -->
+              <div class="mt-3.5 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div>
+                  <span class="text-slate-400 block">Nominal Awal</span>
+                  <span class="font-semibold text-slate-800">${formatRupiah(item.nominalAwal)}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block">Sudah Dibayar</span>
+                  <span class="font-semibold text-emerald-700">${formatRupiah(item.sudahDibayar)}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block">Sisa</span>
+                  <span class="font-bold ${info.isLunas ? 'text-slate-500' : 'text-slate-900'}">${formatRupiah(info.sisa)}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block">Jatuh Tempo</span>
+                  <span class="font-medium ${info.status === 'Lewat' ? 'text-rose-600 font-semibold' : info.status === 'Jatuh Tempo' ? 'text-amber-700 font-semibold' : 'text-slate-700'}">
+                    ${formatTanggalIndo(item.jatuhTempo)}${dueNote}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Progress Bar Pembayaran -->
+              <div class="mt-2.5">
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    class="h-full ${info.isLunas ? 'bg-sky-500' : 'bg-emerald-500'} transition-all duration-300"
+                    style="width: ${progressPct}%"
+                  ></div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Render keseluruhan tampilan
+     */
+    function renderAll() {
+      renderSummary();
+      renderRecords();
+    }
+
+    /**
+     * Membuka modal pembayaran untuk suatu ID catatan
+     */
+    function openModalBayar(id) {
+      const item = records.find((r) => r.id === id);
+      if (!item) return;
+      const info = getRecordStatusInfo(item);
+      if (info.isLunas) return;
+
+      document.getElementById('bayar-record-id').value = item.id;
+      document.getElementById('bayar-info-nama').textContent = item.nama;
+      document.getElementById('bayar-info-jenis').textContent = item.jenis;
+      document.getElementById('bayar-info-sisa').textContent = formatRupiah(info.sisa);
+
+      const inputJumlah = document.getElementById('input-jumlah-bayar');
+      inputJumlah.value = '';
+      inputJumlah.max = info.sisa;
+
+      const errBox = document.getElementById('bayar-error');
+      errBox.classList.add('hidden');
+      errBox.textContent = '';
+
+      const modal = document.getElementById('modal-bayar');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => inputJumlah.focus(), 50);
+    }
+
+    function closeModalBayar() {
+      const modal = document.getElementById('modal-bayar');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Membuka modal konfirmasi kustom
+     */
+    function openKonfirmasi(judul, pesan, onConfirm) {
+      document.getElementById('konfirmasi-judul').textContent = judul;
+      document.getElementById('konfirmasi-pesan').textContent = pesan;
+      pendingConfirmAction = onConfirm;
+
+      const modal = document.getElementById('modal-konfirmasi');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeKonfirmasi() {
+      const modal = document.getElementById('modal-konfirmasi');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirmAction = null;
+    }
+
+    /**
+     * Inisialisasi Event Listeners setelah DOM siap
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set default input tanggal jatuh tempo ke 7 hari ke depan agar praktis
+      document.getElementById('input-jatuh-tempo').value = getRelativeDateStr(7);
+
+      // Muat data & render
+      loadRecords();
+      renderAll();
+
+      // Tutup toast
+      document.getElementById('toast-close').addEventListener('click', () => {
+        document.getElementById('toast-box').classList.add('hidden');
+      });
+
+      // Toggle buka/tutup form tambah catatan
+      const toggleFormBtn = document.getElementById('toggle-form-btn');
+      const formTambah = document.getElementById('form-tambah');
+      const toggleFormIcon = document.getElementById('toggle-form-icon');
+      toggleFormBtn.addEventListener('click', () => {
+        const isHidden = formTambah.classList.toggle('hidden');
+        toggleFormIcon.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+      });
+
+      // Submit Form Tambah Catatan
+      formTambah.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('form-error');
+        errBox.classList.add('hidden');
+
+        const nama = document.getElementById('input-nama').value.trim();
+        const jenis = document.getElementById('input-jenis').value;
+        const nominalRaw = parseFloat(document.getElementById('input-nominal').value);
+        const jatuhTempo = document.getElementById('input-jatuh-tempo').value;
+        const catatan = document.getElementById('input-catatan').value.trim();
+
+        // Validasi wajib: nama tidak kosong & nominal > 0
+        if (!nama) {
+          errBox.textContent = 'Nama tidak boleh kosong.';
+          errBox.classList.remove('hidden');
+          document.getElementById('input-nama').focus();
+          return;
+        }
+        if (isNaN(nominalRaw) || nominalRaw <= 0) {
+          errBox.textContent = 'Nominal harus lebih besar dari Rp0.';
+          errBox.classList.remove('hidden');
+          document.getElementById('input-nominal').focus();
+          return;
+        }
+        if (!jatuhTempo) {
+          errBox.textContent = 'Tanggal jatuh tempo wajib diisi.';
+          errBox.classList.remove('hidden');
+          document.getElementById('input-jatuh-tempo').focus();
+          return;
+        }
+
+        const newRecord = {
+          id: 'rec-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+          nama,
+          jenis: jenis === 'Utang' ? 'Utang' : 'Piutang',
+          nominalAwal: Math.round(nominalRaw),
+          sudahDibayar: 0,
+          jatuhTempo,
+          catatan,
+        };
+
+        records.unshift(newRecord);
+        saveRecords();
+        renderAll();
+
+        // Reset input form
+        document.getElementById('input-nama').value = '';
+        document.getElementById('input-nominal').value = '';
+        document.getElementById('input-catatan').value = '';
+        document.getElementById('input-jatuh-tempo').value = getRelativeDateStr(7);
+
+        showToast(`Catatan "${nama}" (${formatRupiah(newRecord.nominalAwal)}) berhasil ditambahkan.`);
+      });
+
+      // Filter buttons
+      document.getElementById('filter-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+
+        currentFilter = btn.getAttribute('data-filter');
+
+        document.querySelectorAll('.filter-btn').forEach((el) => {
+          if (el === btn) {
+            el.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white shadow-2xs';
+          } else {
+            el.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+          }
+        });
+
+        renderRecords();
+      });
+
+      // Delegasi Klik pada Daftar Catatan (Bayar & Hapus)
+      document.getElementById('records-list').addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.getAttribute('data-action');
+        const id = actionBtn.getAttribute('data-id');
+
+        if (action === 'bayar') {
+          openModalBayar(id);
+        } else if (action === 'hapus') {
+          const target = records.find((r) => r.id === id);
+          if (!target) return;
+
+          openKonfirmasi(
+            'Hapus Catatan',
+            `Yakin ingin menghapus catatan "${target.nama}" sebesar ${formatRupiah(target.nominalAwal)}?`,
+            () => {
+              records = records.filter((r) => r.id !== id);
+              saveRecords();
+              renderAll();
+              showToast(`Catatan "${target.nama}" telah dihapus.`);
+            }
+          );
+        }
+      });
+
+      // Tombol "Bayar Lunas Semua" di dalam Modal Bayar
+      document.getElementById('btn-bayar-penuh').addEventListener('click', () => {
+        const id = document.getElementById('bayar-record-id').value;
+        const item = records.find((r) => r.id === id);
+        if (!item) return;
+        const info = getRecordStatusInfo(item);
+        document.getElementById('input-jumlah-bayar').value = info.sisa;
+      });
+
+      // Submit Form Bayar
+      document.getElementById('form-bayar').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('bayar-error');
+        errBox.classList.add('hidden');
+
+        const id = document.getElementById('bayar-record-id').value;
+        const item = records.find((r) => r.id === id);
+        if (!item) return;
+
+        const info = getRecordStatusInfo(item);
+        const jumlahInput = parseFloat(document.getElementById('input-jumlah-bayar').value);
+
+        if (isNaN(jumlahInput) || jumlahInput <= 0) {
+          errBox.textContent = 'Masukkan jumlah pembayaran lebih dari Rp0.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        // Jika pembayaran melebihi sisa, dipotong sebesar sisa saja
+        const bayarEfektif = Math.min(Math.round(jumlahInput), info.sisa);
+        item.sudahDibayar += bayarEfektif;
+
+        saveRecords();
+        renderAll();
+        closeModalBayar();
+
+        const sisaBaru = Math.max(0, item.nominalAwal - item.sudahDibayar);
+        if (sisaBaru === 0) {
+          showToast(`Pembayaran ${formatRupiah(bayarEfektif)} dicatat. Catatan "${item.nama}" sekarang LUNAS!`);
+        } else {
+          showToast(`Pembayaran ${formatRupiah(bayarEfektif)} dicatat. Sisa: ${formatRupiah(sisaBaru)}.`);
+        }
+      });
+
+      // Tutup Modal Bayar
+      document.getElementById('modal-bayar-close').addEventListener('click', closeModalBayar);
+      document.getElementById('modal-bayar-batal').addEventListener('click', closeModalBayar);
+      document.getElementById('modal-bayar').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-bayar') closeModalBayar();
+      });
+
+      // Tombol Kembalikan Data Demo
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        openKonfirmasi(
+          'Kembalikan Data Demo',
+          'Semua perubahan saat ini akan diganti dengan 6 catatan demo awal. Lanjutkan?',
+          () => {
+            records = createDemoData();
+            saveRecords();
+            renderAll();
+            showToast('Data demo awal (6 catatan) berhasil dikembalikan.');
+          }
+        );
+      });
+
+      // Kontrol Modal Konfirmasi
+      document.getElementById('konfirmasi-batal').addEventListener('click', closeKonfirmasi);
+      document.getElementById('konfirmasi-ya').addEventListener('click', () => {
+        if (typeof pendingConfirmAction === 'function') {
+          pendingConfirmAction();
+        }
+        closeKonfirmasi();
+      });
+      document.getElementById('modal-konfirmasi').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-konfirmasi') closeKonfirmasi();
+      });
+    });
+  </script>
+</body>
+</html>

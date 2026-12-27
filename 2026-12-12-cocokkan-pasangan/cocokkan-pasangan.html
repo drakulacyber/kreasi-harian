@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cocokkan Pasangan — Game Ingatan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #101828; color: #f2f4f7; min-height: 100vh; padding: 16px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; text-align: center; }
+  .sub { text-align: center; color: #98a2b3; margin: 6px 0 14px; font-size: .92rem; }
+  .demo { display: inline-block; background: #7a2e0e; color: #ffd6ae; border: 1px solid #b54708; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+  .tengah { text-align: center; }
+  .level { display: flex; gap: 8px; justify-content: center; margin: 16px 0 12px; flex-wrap: wrap; }
+  .level button, .aksi button { background: #1d2939; color: #f2f4f7; border: 1px solid #344054; border-radius: 12px; padding: 10px 16px; font-size: .95rem; cursor: pointer; }
+  .level button.aktif { background: #175cd3; border-color: #2e90fa; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: #1d2939; border: 1px solid #344054; border-radius: 12px; padding: 10px 4px; text-align: center; }
+  .stat b { display: block; font-size: 1.15rem; }
+  .stat span { font-size: .72rem; color: #98a2b3; text-transform: uppercase; letter-spacing: .05em; }
+  .papan { display: grid; gap: 8px; }
+  .kartu { aspect-ratio: 3/4; border: none; border-radius: 14px; cursor: pointer; padding: 0; background: transparent; perspective: 600px; }
+  .dalam { position: relative; width: 100%; height: 100%; transition: transform .35s; transform-style: preserve-3d; }
+  .kartu.terbuka .dalam, .kartu.cocok .dalam { transform: rotateY(180deg); }
+  .muka { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .belakang { background: linear-gradient(145deg, #175cd3, #1849a9); border: 2px solid #2e90fa; font-size: 1.5rem; color: #b2ddff; }
+  .depan { background: #f9fafb; color: #101828; transform: rotateY(180deg); border: 2px solid #d0d5dd; }
+  .kartu.cocok .depan { background: #d3f8df; border-color: #12b76a; }
+  .ikon { font-size: clamp(1.4rem, 7vw, 2.1rem); line-height: 1; }
+  .nama { font-size: .68rem; font-weight: 700; color: #475467; }
+  .pesan { text-align: center; min-height: 1.5em; margin: 14px 0 4px; font-weight: 600; }
+  .aksi { display: flex; gap: 8px; justify-content: center; margin: 10px 0 18px; flex-wrap: wrap; }
+  .aksi button.utama { background: #175cd3; border-color: #2e90fa; font-weight: 700; }
+  .kotak { background: #1d2939; border: 1px solid #344054; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .kotak h2 { font-size: 1rem; margin-bottom: 8px; }
+  .kotak li { margin: 4px 0 4px 18px; color: #d0d5dd; font-size: .92rem; }
+  .kaki { text-align: center; color: #667085; font-size: .8rem; margin-top: 8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cocokkan Pasangan</h1>
+  <p class="sub">Game ingatan: buka dua kartu, temukan semua pasangan simbol yang sama.</p>
+  <p class="tengah"><span class="demo">DATA DEMO</span></p>
+
+  <div class="level" id="levelBtns"></div>
+
+  <div class="stats">
+    <div class="stat"><b id="stLangkah">0</b><span>Langkah</span></div>
+    <div class="stat"><b id="stWaktu">00:00</b><span>Waktu</span></div>
+    <div class="stat"><b id="stPasangan">0/6</b><span>Pasangan</span></div>
+    <div class="stat"><b id="stSkor">0</b><span>Skor</span></div>
+  </div>
+
+  <div class="papan" id="papan"></div>
+  <p class="pesan" id="pesan">Ketuk kartu untuk mulai.</p>
+
+  <div class="aksi">
+    <button class="utama" id="btnBaru">Main Lagi</button>
+    <button id="btnDemo">Kembalikan Data Demo</button>
+  </div>
+
+  <div class="kotak">
+    <h2>Skor Terbaik</h2>
+    <ul id="terbaik"></ul>
+  </div>
+  <div class="kotak">
+    <h2>Cara Main</h2>
+    <ul>
+      <li>Pilih level: Mudah 6 pasangan, Sedang 8 pasangan, Sulit 10 pasangan.</li>
+      <li>Ketuk kartu untuk membukanya. Dua kartu sama = pasangan terkunci.</li>
+      <li>Dua kartu beda akan tertutup lagi — ingat posisinya.</li>
+      <li>Skor: 100 poin per pasangan, dikurangi 5 poin per langkah ekstra dan 1 poin per detik.</li>
+    </ul>
+  </div>
+  <p class="kaki">Permainan orisinal, tanpa musik, tanpa data pribadi.<br>Skor terbaik awal adalah data demo/fiktif dan tersimpan hanya di perangkat ini (localStorage).</p>
+</div>
+
+<script>
+"use strict";
+/* ===== Logika murni (diuji di Node) ===== */
+var SIMBOL = [
+  { ikon: "★", nama: "Bintang", warna: "#b54708" },
+  { ikon: "♥", nama: "Hati", warna: "#b42318" },
+  { ikon: "●", nama: "Bulat", warna: "#175cd3" },
+  { ikon: "▲", nama: "Segitiga", warna: "#027a48" },
+  { ikon: "■", nama: "Kotak", warna: "#6941c6" },
+  { ikon: "◆", nama: "Wajik", warna: "#0e7490" },
+  { ikon: "☀", nama: "Matahari", warna: "#dc6803" },
+  { ikon: "☾", nama: "Bulan", warna: "#363f72" },
+  { ikon: "✿", nama: "Bunga", warna: "#c11574" },
+  { ikon: "⚑", nama: "Bendera", warna: "#067647" }
+];
+var LEVEL = {
+  mudah:  { label: "Mudah",  pasangan: 6,  kolom: 3 },
+  sedang: { label: "Sedang", pasangan: 8,  kolom: 4 },
+  sulit:  { label: "Sulit",  pasangan: 10, kolom: 4 }
+};
+var KUNCI = "cocokkan-pasangan-v1";
+
+function acak(arr, rng) {
+  rng = rng || Math.random;
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function buatDek(levelKey, rng) {
+  var lv = LEVEL[levelKey];
+  if (!lv) return null;
+  var dek = [];
+  for (var i = 0; i < lv.pasangan; i++) { dek.push(i); dek.push(i); }
+  return acak(dek, rng);
+}
+function buatPermainan(levelKey, rng) {
+  var dek = buatDek(levelKey, rng);
+  if (!dek) return null;
+  return {
+    level: levelKey,
+    dek: dek,
+    terbuka: [],        // indeks kartu yang sedang terbuka (maks 2)
+    cocok: dek.map(function () { return false; }),
+    jumlahCocok: 0,
+    langkah: 0,
+    terkunci: false,    // menunggu dua kartu beda ditutup
+    selesai: false
+  };
+}
+function pilihKartu(g, idx) {
+  if (!g || g.selesai || g.terkunci) return "abaikan";
+  if (idx < 0 || idx >= g.dek.length) return "abaikan";
+  if (g.cocok[idx] || g.terbuka.indexOf(idx) !== -1) return "abaikan";
+  g.terbuka.push(idx);
+  if (g.terbuka.length === 1) return "buka";
+  g.langkah++;
+  var a = g.terbuka[0], b = g.terbuka[1];
+  if (g.dek[a] === g.dek[b]) {
+    g.cocok[a] = true; g.cocok[b] = true;
+    g.jumlahCocok++;
+    g.terbuka = [];
+    if (g.jumlahCocok === LEVEL[g.level].pasangan) { g.selesai = true; return "menang"; }
+    return "cocok";
+  }
+  g.terkunci = true;
+  return "tidak-cocok";
+}
+function tutupYangTerbuka(g) {
+  if (!g) return false;
+  g.terbuka = [];
+  g.terkunci = false;
+  return true;
+}
+function hitungSkor(pasangan, langkah, detik) {
+  if (!(pasangan > 0) || !(langkah >= 0) || !(detik >= 0)) return 0;
+  var ekstra = Math.max(0, langkah - pasangan);
+  return Math.max(0, pasangan * 100 - ekstra * 5 - Math.floor(detik));
+}
+function grade(pasangan, langkah) {
+  if (!(pasangan > 0) || !(langkah > 0)) return "-";
+  var rasio = langkah / pasangan;
+  if (rasio <= 1.5) return "Pakar Ingatan";
+  if (rasio <= 2) return "Mahir";
+  if (rasio <= 3) return "Menengah";
+  return "Pemula";
+}
+function formatWaktu(detik) {
+  detik = Math.max(0, Math.floor(detik || 0));
+  var m = Math.floor(detik / 60), s = detik % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function dataDemo() {
+  return { terbaik: {
+    mudah:  { skor: 420, langkah: 9,  detik: 45 },
+    sedang: { skor: 560, langkah: 14, detik: 80 },
+    sulit:  { skor: 640, langkah: 19, detik: 115 }
+  } };
+}
+function entriValid(e) {
+  return !!e && typeof e === "object" &&
+    typeof e.skor === "number" && e.skor >= 0 &&
+    typeof e.langkah === "number" && e.langkah > 0 &&
+    typeof e.detik === "number" && e.detik >= 0;
+}
+function validasiData(d) {
+  if (!d || typeof d !== "object" || !d.terbaik || typeof d.terbaik !== "object") return false;
+  for (var k in LEVEL) {
+    if (d.terbaik[k] !== undefined && !entriValid(d.terbaik[k])) return false;
+  }
+  return true;
+}
+function catatTerbaik(data, levelKey, entri) {
+  if (!validasiData(data) || !LEVEL[levelKey] || !entriValid(entri)) return false;
+  var lama = data.terbaik[levelKey];
+  if (lama && lama.skor >= entri.skor) return false;
+  data.terbaik[levelKey] = { skor: entri.skor, langkah: entri.langkah, detik: entri.detik };
+  return true;
+}
+function muatData(storage) {
+  try {
+    var raw = storage.getItem(KUNCI);
+    if (!raw) return dataDemo();
+    var d = JSON.parse(raw);
+    return validasiData(d) ? d : dataDemo();
+  } catch (e) { return dataDemo(); }
+}
+function simpanData(storage, data) {
+  try { storage.setItem(KUNCI, JSON.stringify(data)); return true; }
+  catch (e) { return false; }
+}
+
+/* ===== Antarmuka (hanya di browser) ===== */
+if (typeof document !== "undefined") {
+  var data = muatData(window.localStorage);
+  var game = null, detik = 0, timer = null, mulai = false;
+
+  function el(id) { return document.getElementById(id); }
+  function skorSekarang() {
+    return hitungSkor(LEVEL[game.level].pasangan, game.langkah, detik);
+  }
+  function gambarStats() {
+    el("stLangkah").textContent = game.langkah;
+    el("stWaktu").textContent = formatWaktu(detik);
+    el("stPasangan").textContent = game.jumlahCocok + "/" + LEVEL[game.level].pasangan;
+    el("stSkor").textContent = mulai ? skorSekarang() : 0;
+  }
+  function gambarTerbaik() {
+    var html = "";
+    for (var k in LEVEL) {
+      var t = data.terbaik[k];
+      html += "<li><b>" + LEVEL[k].label + "</b>: " + (t
+        ? t.skor + " poin (" + t.langkah + " langkah, " + formatWaktu(t.detik) + ")"
+        : "belum ada") + "</li>";
+    }
+    el("terbaik").innerHTML = html;
+  }
+  function gambarPapan() {
+    var papan = el("papan");
+    papan.style.gridTemplateColumns = "repeat(" + LEVEL[game.level].kolom + ", 1fr)";
+    papan.innerHTML = "";
+    game.dek.forEach(function (simbolIdx, idx) {
+      var s = SIMBOL[simbolIdx];
+      var btn = document.createElement("button");
+      btn.className = "kartu" + (game.cocok[idx] ? " cocok" : (game.terbuka.indexOf(idx) !== -1 ? " terbuka" : ""));
+      btn.setAttribute("aria-label", game.cocok[idx] || game.terbuka.indexOf(idx) !== -1 ? s.nama : "Kartu tertutup");
+      btn.innerHTML = '<span class="dalam">' +
+        '<span class="muka belakang">?</span>' +
+        '<span class="muka depan"><span class="ikon" style="color:' + s.warna + '">' + s.ikon + '</span>' +
+        '<span class="nama">' + s.nama + "</span></span></span>";
+      btn.addEventListener("click", function () { ketuk(idx); });
+      papan.appendChild(btn);
+    });
+  }
+  function berhentiTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function ketuk(idx) {
+    if (!mulai) {
+      mulai = true;
+      timer = setInterval(function () { detik++; gambarStats(); }, 1000);
+    }
+    var hasil = pilihKartu(game, idx);
+    if (hasil === "abaikan") return;
+    gambarPapan(); gambarStats();
+    if (hasil === "cocok") el("pesan").textContent = "Cocok! Lanjutkan.";
+    if (hasil === "tidak-cocok") {
+      el("pesan").textContent = "Belum sama. Ingat posisinya.";
+      setTimeout(function () { tutupYangTerbuka(game); gambarPapan(); }, 750);
+    }
+    if (hasil === "menang") {
+      berhentiTimer();
+      var skor = skorSekarang();
+      var rekor = catatTerbaik(data, game.level, { skor: skor, langkah: game.langkah, detik: detik });
+      if (rekor) simpanData(window.localStorage, data);
+      gambarTerbaik(); gambarStats();
+      el("pesan").textContent = "Menang! Skor " + skor + " — " + grade(LEVEL[game.level].pasangan, game.langkah) +
+        (rekor ? ". Rekor baru untuk level ini!" : ".");
+    }
+  }
+  function mulaiBaru(levelKey) {
+    berhentiTimer();
+    game = buatPermainan(levelKey);
+    detik = 0; mulai = false;
+    var btns = el("levelBtns").children;
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = btns[i].dataset.level === levelKey ? "aktif" : "";
+    }
+    el("pesan").textContent = "Ketuk kartu untuk mulai.";
+    gambarPapan(); gambarStats(); gambarTerbaik();
+  }
+  Object.keys(LEVEL).forEach(function (k) {
+    var b = document.createElement("button");
+    b.textContent = LEVEL[k].label + " (" + LEVEL[k].pasangan + " pasang)";
+    b.dataset.level = k;
+    b.addEventListener("click", function () { mulaiBaru(k); });
+    el("levelBtns").appendChild(b);
+  });
+  el("btnBaru").addEventListener("click", function () { mulaiBaru(game.level); });
+  el("btnDemo").addEventListener("click", function () {
+    data = dataDemo();
+    simpanData(window.localStorage, data);
+    gambarTerbaik();
+    el("pesan").textContent = "Skor terbaik dikembalikan ke data demo.";
+  });
+  mulaiBaru("mudah");
+}
+</script>
+</body>
+</html>

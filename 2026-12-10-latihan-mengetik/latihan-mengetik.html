@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latihan Mengetik 10 Jari</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f2f5f7; color: #1c2733; padding: 16px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #5b6b7a; font-size: 13px; margin-bottom: 14px; }
+  .demo { display: inline-block; background: #fff3cd; border: 1px solid #e6c87a; color: #7a5b00; font-size: 12px; padding: 4px 8px; border-radius: 6px; margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid #dbe3ea; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .level-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .level-btn { flex: 1; padding: 10px 4px; border: 2px solid #dbe3ea; background: #fff; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; color: #1c2733; }
+  .level-btn.aktif { border-color: #1a7f4b; background: #e8f7ee; color: #145c36; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: #f6f8fa; border: 1px solid #e3e9ef; border-radius: 8px; padding: 8px 4px; text-align: center; }
+  .stat .angka { font-size: 20px; font-weight: 700; }
+  .stat .label { font-size: 11px; color: #5b6b7a; }
+  .teks { font-size: 19px; line-height: 1.9; letter-spacing: .3px; background: #fbfcfe; border: 1px solid #dbe3ea; border-radius: 8px; padding: 14px; min-height: 120px; margin-bottom: 12px; }
+  .teks span { border-radius: 3px; padding: 0 1px; }
+  .teks span.benar { color: #1a7f4b; background: #e8f7ee; }
+  .teks span.salah { color: #fff; background: #d64545; }
+  .teks span.saat { border-bottom: 3px solid #1a7f4b; background: #fff8db; }
+  #ketik { width: 100%; font-size: 17px; padding: 12px; border: 2px solid #1a7f4b; border-radius: 8px; outline: none; }
+  #ketik:disabled { background: #f0f2f4; border-color: #dbe3ea; }
+  .bar { height: 8px; background: #e8edf1; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; background: #1a7f4b; width: 0%; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.aksi { flex: 1; min-width: 120px; padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn-utama { background: #1a7f4b; color: #fff; }
+  .btn-kedua { background: #e8edf1; color: #1c2733; }
+  .hasil { display: none; }
+  .hasil.tampil { display: block; }
+  .hasil .skor-besar { font-size: 34px; font-weight: 800; text-align: center; }
+  .hasil .grade { text-align: center; font-size: 18px; font-weight: 700; color: #1a7f4b; margin: 4px 0 10px; }
+  .hasil table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .hasil td { padding: 6px 2px; border-bottom: 1px solid #eef1f4; }
+  .hasil td:last-child { text-align: right; font-weight: 700; }
+  .riwayat-item { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #eef1f4; }
+  .riwayat-item:last-child { border-bottom: none; }
+  .kosong { color: #8a97a3; font-size: 13px; }
+  .catatan { font-size: 12px; color: #5b6b7a; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⌨️ Latihan Mengetik 10 Jari</h1>
+  <p class="sub">Ketik teks di bawah secepat dan setepat mungkin. Timer 60 detik mulai saat huruf pertama diketik.</p>
+  <span class="demo">DATA DEMO — semua kalimat adalah contoh latihan umum, bukan data pribadi.</span>
+
+  <div class="card">
+    <div class="level-row" id="levelRow">
+      <button class="level-btn aktif" data-level="mudah">Mudah</button>
+      <button class="level-btn" data-level="sedang">Sedang</button>
+      <button class="level-btn" data-level="sulit">Sulit</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="angka" id="wpm">0</div><div class="label">KPM</div></div>
+      <div class="stat"><div class="angka" id="akurasi">100%</div><div class="label">Akurasi</div></div>
+      <div class="stat"><div class="angka" id="benar">0</div><div class="label">Benar</div></div>
+      <div class="stat"><div class="angka" id="sisa">60 dtk</div><div class="label">Sisa Waktu</div></div>
+    </div>
+    <div class="teks" id="teks"></div>
+    <input id="ketik" type="text" placeholder="Klik di sini lalu mulai mengetik…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="bar"><i id="progres"></i></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="aksi btn-utama" id="btnMulai">Mulai Ulang</button>
+      <button class="aksi btn-kedua" id="btnTeks">Ganti Teks</button>
+    </div>
+  </div>
+
+  <div class="card hasil" id="hasil">
+    <div class="skor-besar"><span id="hasilWpm">0</span> KPM</div>
+    <div class="grade" id="hasilGrade">—</div>
+    <table>
+      <tr><td>Akurasi</td><td id="hasilAkurasi">—</td></tr>
+      <tr><td>Karakter benar</td><td id="hasilBenar">—</td></tr>
+      <tr><td>Karakter salah</td><td id="hasilSalah">—</td></tr>
+      <tr><td>Level</td><td id="hasilLevel">—</td></tr>
+      <tr><td>Skor terbaik level ini</td><td id="hasilTerbaik">—</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;margin-bottom:8px">Riwayat Latihan</h2>
+    <div id="riwayat"></div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="aksi btn-kedua" id="btnReset">Kembalikan Data Demo</button>
+    </div>
+    <p class="catatan" style="margin-top:10px">KPM = kata per menit (1 kata dihitung 5 karakter benar). Skor terbaik &amp; riwayat tersimpan di HP ini saja (localStorage). Tanpa musik, tanpa internet, tanpa akun.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- Bank teks latihan (kalimat umum Bahasa Indonesia) ---------- */
+const TEKS = {
+  mudah: [
+    "saya suka makan nasi dan sayur setiap hari",
+    "kucing itu tidur di bawah pohon yang rindang",
+    "ibu memasak sayur sop untuk makan siang",
+    "kami pergi ke pasar pada pagi hari",
+    "anak itu membaca buku cerita di rumah",
+    "matahari terbit di timur setiap pagi",
+    "adik bermain bola di lapangan sekolah"
+  ],
+  sedang: [
+    "Pagi ini udara terasa sejuk dan langit tampak cerah tanpa awan.",
+    "Kurir itu mengantar paket ke rumah pelanggan sebelum jam makan siang.",
+    "Belajar mengetik setiap hari membuat jari semakin cepat dan tepat.",
+    "Di pasar tradisional, pedagang sayur menawarkan dagangannya dengan ramah.",
+    "Hujan turun deras sejak sore, jalanan pun menjadi basah dan licin.",
+    "Kakak berangkat kerja naik motor sambil membawa bekal dari rumah."
+  ],
+  sulit: [
+    "Pemerintah daerah membangun 12 jembatan baru senilai Rp45.250.000.000 untuk menghubungkan 3 kecamatan terpencil di wilayah pegunungan.",
+    "Sejak Januari 2026, harga beras naik 8,5% menjadi Rp14.750 per kilogram, sementara harga cabai turun menjadi Rp32.000 per kilogram di pasar induk.",
+    "Untuk menjadi pengetik yang cepat, latihlah posisi jari: jari telunjuk di huruf F dan J, lalu biarkan jari lain mengikuti baris tengah keyboard.",
+    "Dalam 60 detik, pengetik mahir bisa mengetik 40-60 kata; rahasianya bukan menekan tombol keras, melainkan ritme yang stabil dan mata yang tetap pada teks.",
+    "Panitia lomba mengumumkan: pendaftaran dibuka 1-15 Desember, biaya Rp25.000 per tim, dan hadiah utama Rp1.000.000 untuk juara pertama."
+  ]
+};
+const DURASI_DETIK = 60;
+const KARAKTER_PER_KATA = 5;
+const KEY_TERBAIK = "latihanMengetikTerbaik";
+const KEY_RIWAYAT = "latihanMengetikRiwayat";
+
+/* ---------- Fungsi logika murni (diuji di Node) ---------- */
+function validasiLevel(level) {
+  return ["mudah", "sedang", "sulit"].indexOf(level) !== -1 ? level : "mudah";
+}
+function pilihTeks(level, rng, hindariIndeks) {
+  level = validasiLevel(level);
+  rng = rng || Math.random;
+  const daftar = TEKS[level];
+  let idx = Math.floor(rng() * daftar.length);
+  if (daftar.length > 1 && idx === hindariIndeks) idx = (idx + 1) % daftar.length;
+  return { teks: daftar[idx], indeks: idx };
+}
+function nilaiHuruf(target, diketik) {
+  const hasil = [];
+  for (let i = 0; i < target.length; i++) {
+    if (i >= diketik.length) hasil.push("belum");
+    else hasil.push(diketik[i] === target[i] ? "benar" : "salah");
+  }
+  return hasil;
+}
+function hitungBenarSalah(target, diketik) {
+  const nilai = nilaiHuruf(target, diketik);
+  let benar = 0, salah = 0;
+  for (const n of nilai) { if (n === "benar") benar++; else if (n === "salah") salah++; }
+  return { benar, salah };
+}
+function hitungWPM(karakterBenar, detik) {
+  if (!detik || detik <= 0 || karakterBenar <= 0) return 0;
+  return Math.round((karakterBenar / KARAKTER_PER_KATA) / (detik / 60));
+}
+function hitungAkurasi(benar, salah) {
+  const total = benar + salah;
+  if (total === 0) return 100;
+  return Math.round((benar / total) * 100);
+}
+function grade(wpm, akurasi) {
+  if (wpm >= 50 && akurasi >= 95) return "Pakar";
+  if (wpm >= 35 && akurasi >= 92) return "Mahir";
+  if (wpm >= 20 && akurasi >= 88) return "Menengah";
+  if (wpm >= 10) return "Pemula";
+  return "Baru Mulai";
+}
+function formatTanggal(ts) {
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+/* ---------- Penyimpanan (localStorage, bisa dimock saat uji) ---------- */
+function muatJSON(kunci, fallback) {
+  try {
+    const mentah = localStorage.getItem(kunci);
+    if (!mentah) return fallback;
+    const data = JSON.parse(mentah);
+    return data === null || typeof data === "undefined" ? fallback : data;
+  } catch (e) { return fallback; }
+}
+function simpanJSON(kunci, data) {
+  try { localStorage.setItem(kunci, JSON.stringify(data)); } catch (e) { /* abaikan */ }
+}
+function muatTerbaik() {
+  const d = muatJSON(KEY_TERBAIK, {});
+  return (d && typeof d === "object" && !Array.isArray(d)) ? d : {};
+}
+function simpanTerbaik(level, wpm) {
+  const t = muatTerbaik();
+  if (!t[level] || wpm > t[level]) { t[level] = wpm; simpanJSON(KEY_TERBAIK, t); }
+  return t[level] || wpm;
+}
+function muatRiwayat() {
+  const d = muatJSON(KEY_RIWAYAT, []);
+  return Array.isArray(d) ? d : [];
+}
+function tambahRiwayat(entri) {
+  const r = muatRiwayat();
+  r.unshift(entri);
+  const potong = r.slice(0, 10);
+  simpanJSON(KEY_RIWAYAT, potong);
+  return potong;
+}
+
+/* ---------- UI (hanya jalan di browser) ---------- */
+if (typeof document !== "undefined") {
+  let level = "mudah";
+  let teksAktif = "";
+  let indeksTeks = -1;
+  let mulaiTs = null;
+  let timerId = null;
+  let selesai = false;
+
+  const elTeks = document.getElementById("teks");
+  const elKetik = document.getElementById("ketik");
+  const elWpm = document.getElementById("wpm");
+  const elAkurasi = document.getElementById("akurasi");
+  const elBenar = document.getElementById("benar");
+  const elSisa = document.getElementById("sisa");
+  const elProgres = document.getElementById("progres");
+  const elHasil = document.getElementById("hasil");
+
+  function renderTeks() {
+    const diketik = elKetik.value;
+    const nilai = nilaiHuruf(teksAktif, diketik);
+    let html = "";
+    for (let i = 0; i < teksAktif.length; i++) {
+      const cls = nilai[i] === "benar" ? "benar" : nilai[i] === "salah" ? "salah" : (i === diketik.length ? "saat" : "");
+      const ch = teksAktif[i] === " " ? "&nbsp;" : teksAktif[i].replace(/</g, "&lt;");
+      html += '<span class="' + cls + '">' + ch + "</span>";
+    }
+    elTeks.innerHTML = html;
+  }
+  function renderStatistik() {
+    const diketik = elKetik.value;
+    const hb = hitungBenarSalah(teksAktif, diketik);
+    const detik = mulaiTs ? Math.min(DURASI_DETIK, (Date.now() - mulaiTs) / 1000) : 0;
+    elWpm.textContent = hitungWPM(hb.benar, detik);
+    elAkurasi.textContent = hitungAkurasi(hb.benar, hb.salah) + "%";
+    elBenar.textContent = hb.benar;
+    elProgres.style.width = Math.min(100, (diketik.length / teksAktif.length) * 100) + "%";
+  }
+  function renderRiwayat() {
+    const r = muatRiwayat();
+    const wadah = document.getElementById("riwayat");
+    if (!r.length) { wadah.innerHTML = '<p class="kosong">Belum ada latihan. Selesaikan satu ronde untuk melihat riwayat di sini.</p>'; return; }
+    wadah.innerHTML = r.map(function (e) {
+      return '<div class="riwayat-item"><span>' + formatTanggal(e.ts) + " • " + e.level + '</span><span><b>' + e.wpm + " KPM</b> • " + e.akurasi + "%</span></div>";
+    }).join("");
+  }
+  function mulaiRonde(teksBaru) {
+    if (teksBaru || !teksAktif) {
+      const p = pilihTeks(level, Math.random, indeksTeks);
+      teksAktif = p.teks; indeksTeks = p.indeks;
+    }
+    elKetik.value = "";
+    elKetik.disabled = false;
+    mulaiTs = null; selesai = false;
+    elHasil.classList.remove("tampil");
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    elSisa.textContent = DURASI_DETIK + " dtk";
+    renderTeks(); renderStatistik();
+    elKetik.focus();
+  }
+  function akhiriRonde() {
+    if (selesai) return;
+    selesai = true;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    elKetik.disabled = true;
+    const detik = mulaiTs ? Math.min(DURASI_DETIK, (Date.now() - mulaiTs) / 1000) : 0;
+    const hb = hitungBenarSalah(teksAktif, elKetik.value);
+    const wpm = hitungWPM(hb.benar, detik);
+    const ak = hitungAkurasi(hb.benar, hb.salah);
+    const terbaik = simpanTerbaik(level, wpm);
+    tambahRiwayat({ ts: Date.now(), level: level, wpm: wpm, akurasi: ak });
+    document.getElementById("hasilWpm").textContent = wpm;
+    document.getElementById("hasilGrade").textContent = grade(wpm, ak);
+    document.getElementById("hasilAkurasi").textContent = ak + "%";
+    document.getElementById("hasilBenar").textContent = hb.benar + " karakter";
+    document.getElementById("hasilSalah").textContent = hb.salah + " karakter";
+    document.getElementById("hasilLevel").textContent = level.charAt(0).toUpperCase() + level.slice(1);
+    document.getElementById("hasilTerbaik").textContent = terbaik + " KPM";
+    elHasil.classList.add("tampil");
+    renderRiwayat();
+  }
+  function tick() {
+    if (!mulaiTs || selesai) return;
+    const lewat = (Date.now() - mulaiTs) / 1000;
+    const sisa = Math.max(0, Math.ceil(DURASI_DETIK - lewat));
+    elSisa.textContent = sisa + " dtk";
+    renderStatistik();
+    if (lewat >= DURASI_DETIK) akhiriRonde();
+  }
+
+  elKetik.addEventListener("input", function () {
+    if (selesai) return;
+    if (!mulaiTs) { mulaiTs = Date.now(); timerId = setInterval(tick, 250); }
+    if (elKetik.value.length > teksAktif.length) elKetik.value = elKetik.value.slice(0, teksAktif.length);
+    renderTeks(); renderStatistik();
+    if (elKetik.value.length >= teksAktif.length) akhiriRonde();
+  });
+  document.getElementById("btnMulai").addEventListener("click", function () { mulaiRonde(true); });
+  document.getElementById("btnTeks").addEventListener("click", function () { mulaiRonde(true); });
+  document.getElementById("btnReset").addEventListener("click", function () {
+    simpanJSON(KEY_TERBAIK, {}); simpanJSON(KEY_RIWAYAT, []);
+    renderRiwayat();
+  });
+  document.getElementById("levelRow").addEventListener("click", function (e) {
+    const btn = e.target.closest(".level-btn");
+    if (!btn) return;
+    document.querySelectorAll(".level-btn").forEach(function (b) { b.classList.remove("aktif"); });
+    btn.classList.add("aktif");
+    level = btn.getAttribute("data-level");
+    mulaiRonde(true);
+  });
+  elTeks.addEventListener("click", function () { elKetik.focus(); });
+
+  mulaiRonde(true);
+  renderRiwayat();
+}
+</script>
+</body>
+</html>

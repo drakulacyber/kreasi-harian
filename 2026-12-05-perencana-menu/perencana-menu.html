@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perencana Menu Mingguan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #FFF8F0; color: #3A2E25; padding: 16px; max-width: 1100px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 16px; }
+  h1 { font-size: 1.7rem; color: #C2410C; }
+  .sub { color: #7A6A5C; font-size: .95rem; margin-top: 4px; }
+  .demo { display: inline-block; margin-top: 8px; background: #FDE68A; color: #92400E; font-weight: 700; font-size: .8rem; padding: 3px 10px; border-radius: 999px; }
+  .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .kartu-stat { background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 12px; text-align: center; }
+  .kartu-stat .angka { font-size: 1.35rem; font-weight: 800; color: #C2410C; }
+  .kartu-stat .label { font-size: .8rem; color: #7A6A5C; margin-top: 2px; }
+  .progres { height: 10px; background: #FFE7D1; border-radius: 999px; overflow: hidden; margin: 4px 0 14px; }
+  .progres > div { height: 100%; background: #EA580C; width: 0%; transition: width .3s; }
+  .kontrol { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
+  button { font-family: inherit; font-size: .95rem; padding: 9px 14px; border-radius: 10px; border: 1px solid #FDBA74; background: #fff; color: #9A3412; cursor: pointer; }
+  button.utama { background: #EA580C; color: #fff; border-color: #EA580C; font-weight: 700; }
+  button.bahaya { color: #B91C1C; border-color: #FCA5A5; }
+  button:active { transform: scale(.97); }
+  .minggu { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .minggu { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .minggu { grid-template-columns: 1fr; } .stat { grid-template-columns: 1fr; } }
+  .hari { background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 10px; }
+  .hari h2 { font-size: 1rem; color: #9A3412; display: flex; justify-content: space-between; }
+  .hari h2 span.biaya { font-size: .8rem; color: #7A6A5C; font-weight: 400; }
+  .slot { margin-top: 8px; border: 1px dashed #FDBA74; border-radius: 10px; padding: 8px; cursor: pointer; min-height: 58px; }
+  .slot.terisi { border-style: solid; background: #FFF7ED; }
+  .slot .waktu { font-size: .75rem; font-weight: 700; color: #C2410C; text-transform: uppercase; letter-spacing: .04em; }
+  .slot .menu { font-size: .95rem; font-weight: 600; margin-top: 2px; }
+  .slot .kosong { font-size: .9rem; color: #A8A29E; margin-top: 2px; }
+  .slot .harga { font-size: .8rem; color: #7A6A5C; }
+  section.belanja { background: #fff; border: 1px solid #FED7AA; border-radius: 12px; padding: 14px; margin-top: 18px; }
+  section.belanja h2 { font-size: 1.1rem; color: #9A3412; margin-bottom: 4px; }
+  section.belanja p.kecil { font-size: .85rem; color: #7A6A5C; margin-bottom: 10px; }
+  .belanja-kosong { color: #A8A29E; font-size: .95rem; }
+  ul.bahan { list-style: none; columns: 2; column-gap: 24px; }
+  @media (max-width: 480px) { ul.bahan { columns: 1; } }
+  ul.bahan li { break-inside: avoid; padding: 5px 0; font-size: .95rem; }
+  ul.bahan input { margin-right: 8px; accent-color: #EA580C; }
+  ul.bahan li.dicentang span { text-decoration: line-through; color: #A8A29E; }
+  footer { text-align: center; color: #A8A29E; font-size: .8rem; margin: 18px 0 8px; }
+  .pemilih { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .pemilih.buka { display: flex; }
+  .pemilih .kotak { background: #fff; width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px; }
+  .pemilih h3 { color: #9A3412; margin-bottom: 10px; }
+  .opsi { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; margin-bottom: 8px; }
+  .opsi .nama { font-weight: 600; }
+  .opsi .rincian { font-size: .8rem; color: #7A6A5C; }
+  .tutup { width: 100%; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 Perencana Menu Mingguan</h1>
+  <p class="sub">Susun masakan 7 hari × 3 waktu makan — daftar belanja &amp; estimasi biaya terhitung otomatis.</p>
+  <span class="demo">DATA DEMO — semua menu, bahan &amp; harga fiktif</span>
+</header>
+
+<div class="stat">
+  <div class="kartu-stat"><div class="angka" id="statSlot">0/21</div><div class="label">Slot menu terisi</div></div>
+  <div class="kartu-stat"><div class="angka" id="statBiaya">Rp0</div><div class="label">Estimasi biaya seminggu</div></div>
+  <div class="kartu-stat"><div class="angka" id="statBahan">0</div><div class="label">Jenis bahan belanja</div></div>
+</div>
+<div class="progres"><div id="barProgres"></div></div>
+
+<div class="kontrol">
+  <button class="utama" id="btnAcak">🎲 Acak Semua</button>
+  <button id="btnDemo">↩ Kembalikan Menu Demo</button>
+  <button id="btnSalin">📋 Salin Daftar Belanja</button>
+  <button class="bahaya" id="btnKosong">🗑 Kosongkan Semua</button>
+</div>
+
+<div class="minggu" id="minggu"></div>
+
+<section class="belanja">
+  <h2>🛒 Daftar Belanja Mingguan</h2>
+  <p class="kecil">Digabung otomatis dari semua menu yang dipilih. Centang bahan yang sudah dibeli.</p>
+  <div id="daftarBelanja"></div>
+</section>
+
+<div class="pemilih" id="pemilih">
+  <div class="kotak">
+    <h3 id="judulPemilih">Pilih menu</h3>
+    <div id="daftarOpsi"></div>
+    <button id="btnKosongSlot">Kosongkan slot ini</button>
+    <button class="tutup" id="btnTutupPemilih">Tutup</button>
+  </div>
+</div>
+
+<footer>Satu file HTML mandiri — tanpa internet, tanpa musik, tanpa data pribadi. Rencana tersimpan otomatis di perangkat ini.</footer>
+
+<script>
+/* ---------- Data demo (fiktif) ---------- */
+var HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+var WAKTU = [
+  { id: "sarapan", label: "Sarapan" },
+  { id: "siang", label: "Makan Siang" },
+  { id: "malam", label: "Makan Malam" }
+];
+var MENU = [
+  { id: "nasi-goreng", nama: "Nasi Goreng Kampung", waktu: ["sarapan", "siang"], biaya: 20000, bahan: [{ nama: "Beras", jumlah: 500, satuan: "g" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Bawang merah", jumlah: 5, satuan: "siung" }, { nama: "Cabai rawit", jumlah: 5, satuan: "buah" }, { nama: "Kecap manis", jumlah: 3, satuan: "sdm" }] },
+  { id: "bubur-ayam", nama: "Bubur Ayam", waktu: ["sarapan"], biaya: 15000, bahan: [{ nama: "Beras", jumlah: 300, satuan: "g" }, { nama: "Ayam", jumlah: 250, satuan: "g" }, { nama: "Daun bawang", jumlah: 1, satuan: "ikat" }, { nama: "Kerupuk", jumlah: 1, satuan: "bungkus" }, { nama: "Kecap asin", jumlah: 2, satuan: "sdm" }] },
+  { id: "soto-ayam", nama: "Soto Ayam", waktu: ["siang", "malam"], biaya: 25000, bahan: [{ nama: "Ayam", jumlah: 500, satuan: "g" }, { nama: "Bihun", jumlah: 100, satuan: "g" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Daun bawang", jumlah: 1, satuan: "ikat" }, { nama: "Jeruk nipis", jumlah: 2, satuan: "buah" }] },
+  { id: "gado-gado", nama: "Gado-Gado", waktu: ["siang"], biaya: 18000, bahan: [{ nama: "Sayur campur", jumlah: 500, satuan: "g" }, { nama: "Tahu", jumlah: 2, satuan: "buah" }, { nama: "Tempe", jumlah: 1, satuan: "papan" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Kacang tanah", jumlah: 150, satuan: "g" }] },
+  { id: "rendang", nama: "Rendang Sapi", waktu: ["siang", "malam"], biaya: 45000, bahan: [{ nama: "Daging sapi", jumlah: 500, satuan: "g" }, { nama: "Santan", jumlah: 500, satuan: "ml" }, { nama: "Cabai merah", jumlah: 10, satuan: "buah" }, { nama: "Bawang merah", jumlah: 8, satuan: "siung" }, { nama: "Daun kunyit", jumlah: 2, satuan: "lembar" }] },
+  { id: "ayam-geprek", nama: "Ayam Geprek", waktu: ["siang", "malam"], biaya: 22000, bahan: [{ nama: "Ayam", jumlah: 500, satuan: "g" }, { nama: "Cabai rawit", jumlah: 10, satuan: "buah" }, { nama: "Bawang putih", jumlah: 4, satuan: "siung" }, { nama: "Beras", jumlah: 500, satuan: "g" }, { nama: "Tomat", jumlah: 1, satuan: "buah" }] },
+  { id: "sayur-lodeh", nama: "Sayur Lodeh", waktu: ["siang", "malam"], biaya: 15000, bahan: [{ nama: "Labu siam", jumlah: 1, satuan: "buah" }, { nama: "Kacang panjang", jumlah: 1, satuan: "ikat" }, { nama: "Santan", jumlah: 400, satuan: "ml" }, { nama: "Tempe", jumlah: 1, satuan: "papan" }, { nama: "Cabai merah", jumlah: 3, satuan: "buah" }] },
+  { id: "nasi-uduk", nama: "Nasi Uduk", waktu: ["sarapan"], biaya: 12000, bahan: [{ nama: "Beras", jumlah: 500, satuan: "g" }, { nama: "Santan", jumlah: 300, satuan: "ml" }, { nama: "Bawang goreng", jumlah: 1, satuan: "bungkus" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Timun", jumlah: 1, satuan: "buah" }] },
+  { id: "mie-goreng", nama: "Mie Goreng", waktu: ["sarapan", "malam"], biaya: 16000, bahan: [{ nama: "Mie telur", jumlah: 2, satuan: "bungkus" }, { nama: "Telur", jumlah: 1, satuan: "butir" }, { nama: "Sawi hijau", jumlah: 1, satuan: "ikat" }, { nama: "Wortel", jumlah: 1, satuan: "buah" }, { nama: "Kecap manis", jumlah: 3, satuan: "sdm" }] },
+  { id: "pecel-lele", nama: "Pecel Lele", waktu: ["malam"], biaya: 20000, bahan: [{ nama: "Lele", jumlah: 4, satuan: "ekor" }, { nama: "Beras", jumlah: 500, satuan: "g" }, { nama: "Timun", jumlah: 1, satuan: "buah" }, { nama: "Kemangi", jumlah: 1, satuan: "ikat" }, { nama: "Cabai rawit", jumlah: 8, satuan: "buah" }] },
+  { id: "opor-ayam", nama: "Opor Ayam", waktu: ["siang", "malam"], biaya: 28000, bahan: [{ nama: "Ayam", jumlah: 500, satuan: "g" }, { nama: "Santan", jumlah: 500, satuan: "ml" }, { nama: "Bawang merah", jumlah: 6, satuan: "siung" }, { nama: "Ketumbar", jumlah: 1, satuan: "sdm" }, { nama: "Daun salam", jumlah: 3, satuan: "lembar" }] },
+  { id: "tumis-kangkung", nama: "Tumis Kangkung", waktu: ["siang", "malam"], biaya: 10000, bahan: [{ nama: "Kangkung", jumlah: 2, satuan: "ikat" }, { nama: "Bawang putih", jumlah: 4, satuan: "siung" }, { nama: "Cabai merah", jumlah: 3, satuan: "buah" }, { nama: "Saus tiram", jumlah: 2, satuan: "sdm" }, { nama: "Tomat", jumlah: 1, satuan: "buah" }] },
+  { id: "ikan-bakar", nama: "Ikan Bakar", waktu: ["malam"], biaya: 30000, bahan: [{ nama: "Ikan", jumlah: 500, satuan: "g" }, { nama: "Jeruk nipis", jumlah: 2, satuan: "buah" }, { nama: "Kecap manis", jumlah: 3, satuan: "sdm" }, { nama: "Bawang merah", jumlah: 5, satuan: "siung" }, { nama: "Cabai rawit", jumlah: 6, satuan: "buah" }] },
+  { id: "sup-ayam", nama: "Sup Ayam", waktu: ["siang", "malam"], biaya: 20000, bahan: [{ nama: "Ayam", jumlah: 400, satuan: "g" }, { nama: "Wortel", jumlah: 2, satuan: "buah" }, { nama: "Kentang", jumlah: 2, satuan: "buah" }, { nama: "Daun bawang", jumlah: 1, satuan: "ikat" }, { nama: "Seledri", jumlah: 1, satuan: "ikat" }] },
+  { id: "nasi-kuning", nama: "Nasi Kuning", waktu: ["sarapan"], biaya: 14000, bahan: [{ nama: "Beras", jumlah: 500, satuan: "g" }, { nama: "Kunyit", jumlah: 1, satuan: "ruas" }, { nama: "Santan", jumlah: 300, satuan: "ml" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Bawang goreng", jumlah: 1, satuan: "bungkus" }] },
+  { id: "capcay", nama: "Capcay", waktu: ["siang", "malam"], biaya: 18000, bahan: [{ nama: "Wortel", jumlah: 1, satuan: "buah" }, { nama: "Sawi hijau", jumlah: 1, satuan: "ikat" }, { nama: "Kembang kol", jumlah: 200, satuan: "g" }, { nama: "Bakso", jumlah: 10, satuan: "butir" }, { nama: "Saus tiram", jumlah: 2, satuan: "sdm" }] },
+  { id: "telur-balado", nama: "Telur Balado", waktu: ["siang", "malam"], biaya: 12000, bahan: [{ nama: "Telur", jumlah: 4, satuan: "butir" }, { nama: "Cabai merah", jumlah: 8, satuan: "buah" }, { nama: "Bawang merah", jumlah: 5, satuan: "siung" }, { nama: "Tomat", jumlah: 2, satuan: "buah" }, { nama: "Daun jeruk", jumlah: 2, satuan: "lembar" }] },
+  { id: "rawon", nama: "Rawon", waktu: ["siang", "malam"], biaya: 30000, bahan: [{ nama: "Daging sapi", jumlah: 400, satuan: "g" }, { nama: "Kluwek", jumlah: 3, satuan: "buah" }, { nama: "Tauge", jumlah: 100, satuan: "g" }, { nama: "Telur asin", jumlah: 2, satuan: "butir" }, { nama: "Daun bawang", jumlah: 1, satuan: "ikat" }] },
+  { id: "sate-ayam", nama: "Sate Ayam", waktu: ["malam"], biaya: 26000, bahan: [{ nama: "Ayam", jumlah: 500, satuan: "g" }, { nama: "Kacang tanah", jumlah: 200, satuan: "g" }, { nama: "Kecap manis", jumlah: 3, satuan: "sdm" }, { nama: "Bawang merah", jumlah: 4, satuan: "siung" }, { nama: "Lontong", jumlah: 2, satuan: "buah" }] },
+  { id: "sayur-asem", nama: "Sayur Asem", waktu: ["siang"], biaya: 12000, bahan: [{ nama: "Kacang panjang", jumlah: 1, satuan: "ikat" }, { nama: "Jagung manis", jumlah: 1, satuan: "buah" }, { nama: "Labu siam", jumlah: 1, satuan: "buah" }, { nama: "Kacang tanah", jumlah: 100, satuan: "g" }, { nama: "Asam jawa", jumlah: 1, satuan: "bungkus" }] },
+  { id: "ayam-bakar", nama: "Ayam Bakar Kecap", waktu: ["siang", "malam"], biaya: 26000, bahan: [{ nama: "Ayam", jumlah: 500, satuan: "g" }, { nama: "Kecap manis", jumlah: 4, satuan: "sdm" }, { nama: "Bawang putih", jumlah: 4, satuan: "siung" }, { nama: "Jeruk nipis", jumlah: 1, satuan: "buah" }, { nama: "Mentega", jumlah: 2, satuan: "sdm" }] },
+  { id: "roti-bakar", nama: "Roti Bakar + Teh", waktu: ["sarapan"], biaya: 8000, bahan: [{ nama: "Roti tawar", jumlah: 1, satuan: "bungkus" }, { nama: "Mentega", jumlah: 2, satuan: "sdm" }, { nama: "Cokelat meses", jumlah: 1, satuan: "bungkus" }, { nama: "Teh celup", jumlah: 2, satuan: "kantong" }, { nama: "Gula pasir", jumlah: 4, satuan: "sdm" }] },
+  { id: "lontong-sayur", nama: "Lontong Sayur", waktu: ["sarapan"], biaya: 13000, bahan: [{ nama: "Lontong", jumlah: 2, satuan: "buah" }, { nama: "Labu siam", jumlah: 1, satuan: "buah" }, { nama: "Santan", jumlah: 300, satuan: "ml" }, { nama: "Telur", jumlah: 2, satuan: "butir" }, { nama: "Bawang goreng", jumlah: 1, satuan: "bungkus" }] },
+  { id: "bakso-kuah", nama: "Bakso Kuah", waktu: ["malam"], biaya: 22000, bahan: [{ nama: "Bakso", jumlah: 20, satuan: "butir" }, { nama: "Mie kuning", jumlah: 2, satuan: "bungkus" }, { nama: "Daun bawang", jumlah: 1, satuan: "ikat" }, { nama: "Seledri", jumlah: 1, satuan: "ikat" }, { nama: "Bawang goreng", jumlah: 1, satuan: "bungkus" }] },
+  { id: "nasi-pecel", nama: "Nasi Pecel", waktu: ["sarapan", "siang"], biaya: 11000, bahan: [{ nama: "Beras", jumlah: 400, satuan: "g" }, { nama: "Sayur campur", jumlah: 400, satuan: "g" }, { nama: "Kacang tanah", jumlah: 150, satuan: "g" }, { nama: "Tempe", jumlah: 1, satuan: "papan" }, { nama: "Kerupuk", jumlah: 1, satuan: "bungkus" }] },
+  { id: "tahu-tempe-bacem", nama: "Tahu Tempe Bacem", waktu: ["siang", "malam"], biaya: 12000, bahan: [{ nama: "Tahu", jumlah: 4, satuan: "buah" }, { nama: "Tempe", jumlah: 1, satuan: "papan" }, { nama: "Gula merah", jumlah: 100, satuan: "g" }, { nama: "Kecap manis", jumlah: 3, satuan: "sdm" }, { nama: "Daun salam", jumlah: 3, satuan: "lembar" }] }
+];
+
+/* Rencana demo: semua 21 slot terisi, menu bervariasi. Kunci: "indeksHari-idWaktu". */
+var RENCANA_DEMO = {
+  "0-sarapan": "nasi-goreng", "0-siang": "soto-ayam", "0-malam": "tumis-kangkung",
+  "1-sarapan": "bubur-ayam", "1-siang": "gado-gado", "1-malam": "ayam-geprek",
+  "2-sarapan": "nasi-uduk", "2-siang": "rendang", "2-malam": "sayur-lodeh",
+  "3-sarapan": "mie-goreng", "3-siang": "opor-ayam", "3-malam": "ikan-bakar",
+  "4-sarapan": "nasi-kuning", "4-siang": "capcay", "4-malam": "sate-ayam",
+  "5-sarapan": "lontong-sayur", "5-siang": "rawon", "5-malam": "bakso-kuah",
+  "6-sarapan": "roti-bakar", "6-siang": "ayam-bakar", "6-malam": "pecel-lele"
+};
+
+/* ---------- Fungsi logika murni (diuji di Bun) ---------- */
+function kunciSlot(hariIdx, waktuId) { return hariIdx + "-" + waktuId; }
+function menuById(id) {
+  for (var i = 0; i < MENU.length; i++) if (MENU[i].id === id) return MENU[i];
+  return null;
+}
+function menuUntukWaktu(waktuId) {
+  return MENU.filter(function (m) { return m.waktu.indexOf(waktuId) !== -1; });
+}
+function rencanaDemo() {
+  var r = {};
+  for (var k in RENCANA_DEMO) r[k] = RENCANA_DEMO[k];
+  return r;
+}
+function kosongkanRencana() { return {}; }
+function acakRencana(acak) {
+  var r = {};
+  for (var h = 0; h < HARI.length; h++) {
+    for (var w = 0; w < WAKTU.length; w++) {
+      var pilihan = menuUntukWaktu(WAKTU[w].id);
+      var idx = Math.floor(acak() * pilihan.length);
+      r[kunciSlot(h, WAKTU[w].id)] = pilihan[idx].id;
+    }
+  }
+  return r;
+}
+function slotTerisi(rencana) {
+  var n = 0;
+  for (var k in rencana) if (rencana[k]) n++;
+  return n;
+}
+function totalBiaya(rencana) {
+  var total = 0;
+  for (var k in rencana) {
+    var m = menuById(rencana[k]);
+    if (m) total += m.biaya;
+  }
+  return total;
+}
+function biayaHari(rencana, hariIdx) {
+  var total = 0;
+  for (var w = 0; w < WAKTU.length; w++) {
+    var m = menuById(rencana[kunciSlot(hariIdx, WAKTU[w].id)]);
+    if (m) total += m.biaya;
+  }
+  return total;
+}
+function daftarBelanja(rencana) {
+  var gabung = {};
+  for (var k in rencana) {
+    var m = menuById(rencana[k]);
+    if (!m) continue;
+    for (var i = 0; i < m.bahan.length; i++) {
+      var b = m.bahan[i];
+      var kunci = b.nama + "|" + b.satuan;
+      if (!gabung[kunci]) gabung[kunci] = { nama: b.nama, jumlah: 0, satuan: b.satuan };
+      gabung[kunci].jumlah += b.jumlah;
+    }
+  }
+  var hasil = [];
+  for (var kunci in gabung) hasil.push(gabung[kunci]);
+  hasil.sort(function (a, b) { return a.nama < b.nama ? -1 : (a.nama > b.nama ? 1 : 0); });
+  return hasil;
+}
+function validasiRencana(rencana) {
+  var salah = [];
+  for (var k in rencana) {
+    var bagian = k.split("-");
+    var hariIdx = parseInt(bagian[0], 10);
+    if (isNaN(hariIdx) || hariIdx < 0 || hariIdx >= HARI.length) { salah.push("kunci hari tidak valid: " + k); continue; }
+    var waktuOk = false;
+    for (var w = 0; w < WAKTU.length; w++) if (WAKTU[w].id === bagian[1]) waktuOk = true;
+    if (!waktuOk) { salah.push("kunci waktu tidak valid: " + k); continue; }
+    if (!menuById(rencana[k])) salah.push("menu tidak dikenal: " + rencana[k]);
+  }
+  return salah;
+}
+function formatRupiah(n) {
+  return "Rp" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function teksBelanja(rencana) {
+  var daftar = daftarBelanja(rencana);
+  if (!daftar.length) return "Daftar belanja masih kosong — pilih menu dulu.";
+  var baris = ["DAFTAR BELANJA MINGGUAN (data demo):"];
+  for (var i = 0; i < daftar.length; i++) baris.push("- " + daftar[i].nama + ": " + daftar[i].jumlah + " " + daftar[i].satuan);
+  baris.push("Estimasi biaya seminggu: " + formatRupiah(totalBiaya(rencana)));
+  return baris.join("\n");
+}
+
+/* ---------- Kode DOM (hanya jalan di browser) ---------- */
+if (typeof document !== "undefined") {
+  var KUNCI_SIMPAN = "perencanaMenuRencana";
+  var KUNCI_CENTANG = "perencanaMenuBelanjaDicentang";
+  var rencana = rencanaDemo();
+  var dicentang = [];
+  try {
+    var tersimpan = localStorage.getItem(KUNCI_SIMPAN);
+    if (tersimpan) { var parsed = JSON.parse(tersimpan); if (parsed && typeof parsed === "object" && validasiRencana(parsed).length === 0) rencana = parsed; }
+    var centangSimpan = localStorage.getItem(KUNCI_CENTANG);
+    if (centangSimpan) dicentang = JSON.parse(centangSimpan) || [];
+  } catch (e) { /* abaikan: mulai dari demo */ }
+  var slotAktif = null;
+
+  function simpan() {
+    try {
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(rencana));
+      localStorage.setItem(KUNCI_CENTANG, JSON.stringify(dicentang));
+    } catch (e) { /* penyimpanan penuh / tidak tersedia */ }
+  }
+  function labelWaktu(id) {
+    for (var i = 0; i < WAKTU.length; i++) if (WAKTU[i].id === id) return WAKTU[i].label;
+    return id;
+  }
+  function render() {
+    var wadah = document.getElementById("minggu");
+    wadah.innerHTML = "";
+    for (var h = 0; h < HARI.length; h++) {
+      var kartu = document.createElement("div");
+      kartu.className = "hari";
+      var judul = document.createElement("h2");
+      judul.innerHTML = "";
+      var namaHari = document.createElement("span");
+      namaHari.textContent = HARI[h];
+      var biayaHariEl = document.createElement("span");
+      biayaHariEl.className = "biaya";
+      biayaHariEl.textContent = formatRupiah(biayaHari(rencana, h));
+      judul.appendChild(namaHari);
+      judul.appendChild(biayaHariEl);
+      kartu.appendChild(judul);
+      for (var w = 0; w < WAKTU.length; w++) {
+        (function (hariIdx, waktu) {
+          var kunci = kunciSlot(hariIdx, waktu.id);
+          var menu = menuById(rencana[kunci]);
+          var slot = document.createElement("div");
+          slot.className = "slot" + (menu ? " terisi" : "");
+          var lbl = document.createElement("div");
+          lbl.className = "waktu";
+          lbl.textContent = waktu.label;
+          slot.appendChild(lbl);
+          if (menu) {
+            var nm = document.createElement("div");
+            nm.className = "menu";
+            nm.textContent = menu.nama;
+            var hg = document.createElement("div");
+            hg.className = "harga";
+            hg.textContent = formatRupiah(menu.biaya);
+            slot.appendChild(nm);
+            slot.appendChild(hg);
+          } else {
+            var ks = document.createElement("div");
+            ks.className = "kosong";
+            ks.textContent = "+ Pilih menu";
+            slot.appendChild(ks);
+          }
+          slot.addEventListener("click", function () { bukaPemilih(hariIdx, waktu.id); });
+          kartu.appendChild(slot);
+        })(h, WAKTU[w]);
+      }
+      wadah.appendChild(kartu);
+    }
+    var terisi = slotTerisi(rencana);
+    var daftar = daftarBelanja(rencana);
+    document.getElementById("statSlot").textContent = terisi + "/21";
+    document.getElementById("statBiaya").textContent = formatRupiah(totalBiaya(rencana));
+    document.getElementById("statBahan").textContent = String(daftar.length);
+    document.getElementById("barProgres").style.width = Math.round(terisi / 21 * 100) + "%";
+    renderBelanja(daftar);
+  }
+  function renderBelanja(daftar) {
+    var wadah = document.getElementById("daftarBelanja");
+    wadah.innerHTML = "";
+    if (!daftar.length) {
+      var p = document.createElement("p");
+      p.className = "belanja-kosong";
+      p.textContent = "Belum ada menu dipilih — daftar belanja akan muncul di sini.";
+      wadah.appendChild(p);
+      return;
+    }
+    var ul = document.createElement("ul");
+    ul.className = "bahan";
+    for (var i = 0; i < daftar.length; i++) {
+      (function (b) {
+        var kunciCentang = b.nama + "|" + b.satuan;
+        var li = document.createElement("li");
+        if (dicentang.indexOf(kunciCentang) !== -1) li.className = "dicentang";
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = dicentang.indexOf(kunciCentang) !== -1;
+        cb.addEventListener("change", function () {
+          var pos = dicentang.indexOf(kunciCentang);
+          if (cb.checked && pos === -1) dicentang.push(kunciCentang);
+          if (!cb.checked && pos !== -1) dicentang.splice(pos, 1);
+          simpan();
+          render();
+        });
+        var sp = document.createElement("span");
+        sp.textContent = b.nama + ": " + b.jumlah + " " + b.satuan;
+        li.appendChild(cb);
+        li.appendChild(sp);
+        ul.appendChild(li);
+      })(daftar[i]);
+    }
+    wadah.appendChild(ul);
+  }
+  function bukaPemilih(hariIdx, waktuId) {
+    slotAktif = { hari: hariIdx, waktu: waktuId };
+    document.getElementById("judulPemilih").textContent = "Pilih menu — " + HARI[hariIdx] + ", " + labelWaktu(waktuId);
+    var wadah = document.getElementById("daftarOpsi");
+    wadah.innerHTML = "";
+    var pilihan = menuUntukWaktu(waktuId);
+    for (var i = 0; i < pilihan.length; i++) {
+      (function (m) {
+        var btn = document.createElement("button");
+        btn.className = "opsi";
+        var kiri = document.createElement("span");
+        var nm = document.createElement("div");
+        nm.className = "nama";
+        nm.textContent = m.nama;
+        var rc = document.createElement("div");
+        rc.className = "rincian";
+        rc.textContent = m.bahan.length + " bahan";
+        kiri.appendChild(nm);
+        kiri.appendChild(rc);
+        var hg = document.createElement("span");
+        hg.textContent = formatRupiah(m.biaya);
+        btn.appendChild(kiri);
+        btn.appendChild(hg);
+        btn.addEventListener("click", function () {
+          rencana[kunciSlot(slotAktif.hari, slotAktif.waktu)] = m.id;
+          simpan();
+          tutupPemilih();
+          render();
+        });
+        wadah.appendChild(btn);
+      })(pilihan[i]);
+    }
+    document.getElementById("pemilih").classList.add("buka");
+  }
+  function tutupPemilih() {
+    document.getElementById("pemilih").classList.remove("buka");
+    slotAktif = null;
+  }
+  document.getElementById("btnKosongSlot").addEventListener("click", function () {
+    if (!slotAktif) return;
+    delete rencana[kunciSlot(slotAktif.hari, slotAktif.waktu)];
+    simpan();
+    tutupPemilih();
+    render();
+  });
+  document.getElementById("btnTutupPemilih").addEventListener("click", tutupPemilih);
+  document.getElementById("pemilih").addEventListener("click", function (e) {
+    if (e.target === this) tutupPemilih();
+  });
+  document.getElementById("btnAcak").addEventListener("click", function () {
+    if (!confirm("Isi semua 21 slot dengan menu acak?")) return;
+    rencana = acakRencana(Math.random);
+    dicentang = [];
+    simpan();
+    render();
+  });
+  document.getElementById("btnKosong").addEventListener("click", function () {
+    if (!confirm("Kosongkan semua 21 slot?")) return;
+    rencana = kosongkanRencana();
+    dicentang = [];
+    simpan();
+    render();
+  });
+  document.getElementById("btnDemo").addEventListener("click", function () {
+    rencana = rencanaDemo();
+    dicentang = [];
+    simpan();
+    render();
+  });
+  document.getElementById("btnSalin").addEventListener("click", function () {
+    var teks = teksBelanja(rencana);
+    function selesai() { alert("Daftar belanja disalin."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(selesai, function () { alert(teks); });
+    } else {
+      alert(teks);
+    }
+  });
+  render();
+}
+</script>
+</body>
+</html>

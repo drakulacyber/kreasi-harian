@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Simulasi Laundry Kiloan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    /* Custom scrollbar untuk antrean agar rapi di HP & desktop */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .drum-spin {
+      animation: spinSlow 2.5s linear infinite;
+    }
+    @keyframes pulsePop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .pop-alert {
+      animation: pulsePop 0.3s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-[100dvh] flex flex-col overflow-hidden select-none">
+
+  <!-- Banner Label Wajib: DATA DEMO / FIKTIF -->
+  <div class="bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold tracking-wider text-center py-1 px-2 shadow-sm shrink-0 flex items-center justify-center gap-1.5">
+    <span>⚠️ DATA DEMO / FIKTIF — SIMULASI PERMAINAN USAHA LAUNDRY</span>
+  </div>
+
+  <!-- Header & Dashboard Status Utama -->
+  <header class="bg-white border-b border-slate-200 px-3 py-2 sm:px-5 sm:py-2.5 shrink-0 shadow-sm z-10">
+    <div class="max-w-6xl mx-auto flex flex-col gap-2">
+      <!-- Baris Atas: Judul, Hari, Skor Terbaik, Reset -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
+            🧺
+          </div>
+          <div class="truncate">
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">Simulasi Laundry Kiloan</h1>
+            <p class="text-[11px] text-slate-500 truncate">Target Hari 14: <span class="font-bold text-emerald-600">Rp1.000.000</span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1 text-right">
+            <div class="text-[10px] text-slate-500 font-medium leading-none">Skor Terbaik</div>
+            <div id="bestScoreDisplay" class="text-xs font-bold text-slate-800 leading-tight mt-0.5">Rp200.000</div>
+          </div>
+          <button id="btnResetTop" type="button" onclick="resetGame()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-700 font-semibold text-xs px-2.5 py-2 rounded-xl transition cursor-pointer">
+            Main Lagi
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris Metrik Utama (4 Kartu Kompak) -->
+      <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+        <!-- Hari -->
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-semibold text-sky-700">📅 Hari</span>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="dayDisplay" class="text-sm sm:text-lg font-extrabold text-sky-950">1</span>
+            <span class="text-[10px] sm:text-xs font-semibold text-sky-600">/ 14</span>
+          </div>
+        </div>
+
+        <!-- Saldo -->
+        <div id="balanceCard" class="bg-emerald-50 border border-emerald-200 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between transition-colors">
+          <span class="text-[10px] sm:text-xs font-semibold text-emerald-700">💰 Saldo</span>
+          <div id="balanceDisplay" class="text-xs sm:text-base font-extrabold text-emerald-950 truncate mt-0.5">Rp200.000</div>
+        </div>
+
+        <!-- Stok Deterjen + Tombol Beli -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-semibold text-indigo-700 truncate">🧴 Deterjen</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-0.5">
+            <span id="detergentDisplay" class="text-xs sm:text-base font-extrabold text-indigo-950">20.0 kg</span>
+            <button id="btnBuyDetergent" type="button" onclick="buyDetergent()" title="Beli 10 kg seharga Rp30.000" class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-500 active:scale-95 text-white text-[10px] sm:text-xs font-bold px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg transition cursor-pointer shrink-0">
+              +10kg
+            </button>
+          </div>
+        </div>
+
+        <!-- Reputasi -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between">
+          <span class="text-[10px] sm:text-xs font-semibold text-amber-800">⭐ Reputasi</span>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="reputationDisplay" class="text-sm sm:text-lg font-extrabold text-amber-950">100</span>
+            <span class="text-[10px] sm:text-xs font-semibold text-amber-700">/ 100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Cepat & Notifikasi Aksi (Toast Bar Satu Baris) -->
+      <div class="flex items-center justify-between gap-2 bg-slate-800 text-white rounded-xl px-3 py-1.5 text-[11px] sm:text-xs">
+        <div id="statusToast" class="truncate font-medium text-slate-100">
+          Pilih order di antrean lalu tekan <span class="text-sky-300 font-bold">Cuci</span>, atau tekan <span class="text-emerald-300 font-bold">Jalankan Hari</span>.
+        </div>
+        <span class="text-[10px] text-slate-400 shrink-0 hidden sm:inline">Beli Deterjen: 10kg = Rp30rb | Ops: Rp1.500/kg</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Area Utama Satu Layar (Split Responsif: Mesin Cuci + Antrean Order) -->
+  <main class="flex-1 min-h-0 max-w-6xl w-full mx-auto px-3 py-2 sm:px-5 sm:py-3 flex flex-col lg:grid lg:grid-cols-12 gap-2.5 sm:gap-4 overflow-hidden">
+
+    <!-- Kolom Kiri/Atas: 3 Mesin Cuci (Kapasitas @ 7 kg) -->
+    <section class="lg:col-span-5 flex flex-col shrink-0 lg:min-h-0">
+      <div class="flex items-center justify-between mb-1.5">
+        <h2 class="text-xs sm:text-sm font-extrabold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+          <span>🫧 3 Mesin Cuci</span>
+          <span class="text-[10px] font-semibold bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">Maks 7 kg/mesin</span>
+        </h2>
+        <span id="machineSummary" class="text-[11px] font-semibold text-sky-700">3 Kosong</span>
+      </div>
+
+      <!-- Grid 3 Mesin Cuci -->
+      <div id="machinesContainer" class="grid grid-cols-3 lg:grid-cols-1 gap-2 sm:gap-2.5">
+        <!-- Diisi via JS -->
+      </div>
+
+      <!-- Ringkasan Tarif & Aturan Singkat (Tampil di Desktop / Layar Tinggi) -->
+      <div class="hidden lg:block mt-3 bg-white border border-slate-200 rounded-2xl p-3 text-xs text-slate-600 space-y-1.5 shadow-sm">
+        <div class="font-bold text-slate-800">📋 Panduan Operasional Cepat</div>
+        <ul class="space-y-1 text-[11px] leading-relaxed">
+          <li>• <b>Reguler</b>: Rp7.000/kg (selesai 2 hari)</li>
+          <li>• <b>Express</b>: Rp12.000/kg (selesai 1 hari)</li>
+          <li>• <b>Kilat</b>: Rp18.000/kg (selesai hari yang sama / 0 hari)</li>
+          <li>• <b>Bahan & Biaya</b>: Deterjen 0,2 kg/kg cucian • Biaya ops Rp1.500/kg.</li>
+          <li>• <b>Telat Tenggat</b>: Potongan bayaran 20% & reputasi -5 poin.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Kolom Kanan/Bawah: Antrean Order (Scrollable Internal) -->
+    <section class="lg:col-span-7 flex-1 min-h-0 flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70 shrink-0">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wide">📥 Antrean Order</h2>
+          <span id="queueCountBadge" class="bg-sky-100 text-sky-800 text-xs font-extrabold px-2 py-0.5 rounded-full">6</span>
+        </div>
+        <div class="text-[10px] sm:text-xs text-slate-500 font-medium">
+          Deterjen: <span class="font-bold text-slate-700">0,2 kg/kg</span> • Ops: <span class="font-bold text-slate-700">Rp1.500/kg</span>
+        </div>
+      </div>
+
+      <!-- Daftar Kartu Order -->
+      <div id="queueContainer" class="flex-1 overflow-y-auto custom-scroll p-2 sm:p-3 space-y-2">
+        <!-- Diisi via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Aksi Utama: Tombol Jalankan Hari & Beli Deterjen Mobile -->
+  <footer class="bg-white border-t border-slate-200 px-3 py-2 sm:px-5 sm:py-2.5 shrink-0 shadow-[0_-2px_10px_rgba(0,0,0,0.03)] z-10">
+    <div class="max-w-6xl mx-auto flex items-center gap-2 sm:gap-3">
+      <button id="btnBuyDetergentFooter" type="button" onclick="buyDetergent()" class="bg-indigo-100 hover:bg-indigo-200 disabled:bg-slate-100 disabled:text-slate-400 active:scale-95 text-indigo-900 font-bold text-xs sm:text-sm px-3 py-3 rounded-xl transition cursor-pointer shrink-0 border border-indigo-200">
+        🧴 Beli Deterjen<span class="hidden sm:inline"> (+10kg / Rp30rb)</span>
+      </button>
+
+      <button id="btnNextDay" type="button" onclick="advanceDay()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base py-3 px-4 rounded-xl shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2">
+        <span>⏩ Jalankan Hari</span>
+        <span id="nextDayBadge" class="bg-emerald-800/60 text-emerald-50 text-xs font-bold px-2 py-0.5 rounded-lg">Ke Hari 2</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Modal Akhir Permainan (Menang / Kalah) -->
+  <div id="endGameModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4 pop-alert">
+      <div class="inline-block bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+        DATA DEMO / FIKTIF
+      </div>
+
+      <div id="modalIcon" class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl">
+        🏆
+      </div>
+
+      <div>
+        <h3 id="modalTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900">Selamat! Target Tercapai!</h3>
+        <p id="modalReason" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+          Anda berhasil mengelola usaha laundry kiloan hingga hari ke-14 dan melampaui target saldo Rp1.000.000.
+        </p>
+      </div>
+
+      <!-- Ringkasan Akhir -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 grid grid-cols-2 gap-2.5 text-left">
+        <div>
+          <div class="text-[11px] text-slate-500 font-medium">Saldo Akhir</div>
+          <div id="modalFinalBalance" class="text-sm sm:text-base font-extrabold text-emerald-700">Rp1.050.000</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-500 font-medium">Skor Saldo Terbaik</div>
+          <div id="modalBestBalance" class="text-sm sm:text-base font-extrabold text-sky-700">Rp1.050.000</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-500 font-medium">Reputasi Akhir</div>
+          <div id="modalFinalRep" class="text-sm font-bold text-slate-800">95 / 100</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-500 font-medium">Order Selesai</div>
+          <div id="modalCompletedCount" class="text-sm font-bold text-slate-800">18 Order</div>
+        </div>
+      </div>
+
+      <button type="button" onclick="resetGame()" class="w-full bg-sky-600 hover:bg-sky-700 active:scale-98 text-white font-extrabold text-sm sm:text-base py-3.5 rounded-2xl shadow-lg shadow-sky-600/25 transition cursor-pointer">
+        🔄 Main Lagi
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // KONFIGURASI & DATA DEMO / FIKTIF
+    // ==========================================
+    const CONFIG = {
+      MAX_DAYS: 14,
+      INITIAL_BALANCE: 200000,
+      TARGET_BALANCE: 1000000,
+      MACHINE_COUNT: 3,
+      MACHINE_CAPACITY_KG: 7,
+      INITIAL_DETERGENT_KG: 20,
+      DETERGENT_PER_KG: 0.2,
+      DETERGENT_PACK_KG: 10,
+      DETERGENT_PACK_COST: 30000,
+      OPS_COST_PER_KG: 1500,
+      INITIAL_REPUTATION: 100,
+      LATE_PENALTY_RATE: 0.20,
+      LATE_REP_PENALTY: 5,
+      STORAGE_KEY: 'simulasi_laundry_kiloan_best_v1'
+    };
+
+    // Jenis Layanan Laundry
+    const SERVICES = {
+      Reguler: {
+        name: 'Reguler',
+        rate: 7000,
+        washDays: 2,
+        deadlineOffset: 3, // Tenggat 3 hari sejak masuk
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-300'
+      },
+      Express: {
+        name: 'Express',
+        rate: 12000,
+        washDays: 1,
+        deadlineOffset: 2, // Tenggat 2 hari sejak masuk
+        badgeClass: 'bg-sky-100 text-sky-800 border-sky-300'
+      },
+      Kilat: {
+        name: 'Kilat',
+        rate: 18000,
+        washDays: 0, // Selesai hari yang sama saat Jalankan Hari
+        deadlineOffset: 1, // Tenggat hari ke-1 (harus diproses di hari masuk)
+        badgeClass: 'bg-amber-100 text-amber-900 border-amber-300'
+      }
+    };
+
+    // Daftar Nama Samaran Fiktif
+    const DEMO_NAMES = [
+      'Pelanggan A', 'Pelanggan B', 'Pelanggan C', 'Pelanggan D', 'Pelanggan E',
+      'Pelanggan F', 'Pelanggan G', 'Pelanggan H', 'Pelanggan I', 'Pelanggan J',
+      'Pelanggan K', 'Pelanggan L', 'Pelanggan M', 'Pelanggan N', 'Pelanggan O',
+      'Pelanggan P', 'Pelanggan Q', 'Pelanggan R', 'Pelanggan S', 'Pelanggan T',
+      'Warga Blok A1', 'Warga Blok B2', 'Warga Blok C3', 'Kost Melati 01',
+      'Kost Melati 02', 'Kost Mawar 05', 'Keluarga Samaran 1', 'Keluarga Samaran 2'
+    ];
+
+    // ==========================================
+    // STATE PERMAINAN
+    // ==========================================
+    let state = {
+      day: 1,
+      balance: CONFIG.INITIAL_BALANCE,
+      detergent: CONFIG.INITIAL_DETERGENT_KG,
+      reputation: CONFIG.INITIAL_REPUTATION,
+      machines: [], // Array 3 mesin: null atau { order, remainingDays }
+      queue: [],    // Array order dengan status 'Antre'
+      completedOrders: 0,
+      orderCounter: 1,
+      nameCursor: 0,
+      isGameOver: false,
+      bestScore: CONFIG.INITIAL_BALANCE
+    };
+
+    // ==========================================
+    // UTILITAS FORMAT & STORAGE
+    // ==========================================
+    function formatRupiah(amount) {
+      const sign = amount < 0 ? '-' : '';
+      const absVal = Math.abs(Math.round(amount));
+      return sign + 'Rp' + absVal.toLocaleString('id-ID');
+    }
+
+    function formatKg(val) {
+      return Number(val.toFixed(1)).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg';
+    }
+
+    function loadBestScore() {
+      try {
+        const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+        if (saved !== null && !isNaN(Number(saved))) {
+          state.bestScore = Math.max(CONFIG.INITIAL_BALANCE, Number(saved));
+        }
+      } catch (e) {
+        // Fallback jika localStorage diblokir
+      }
+    }
+
+    function saveBestScore(score) {
+      if (score > state.bestScore) {
+        state.bestScore = score;
+        try {
+          localStorage.setItem(CONFIG.STORAGE_KEY, String(state.bestScore));
+        } catch (e) {
+          // Abaikan error penyimpanan
+        }
+      }
+    }
+
+    function showToast(htmlMessage, type = 'info') {
+      const toastEl = document.getElementById('statusToast');
+      toastEl.innerHTML = htmlMessage;
+      toastEl.parentElement.classList.remove('pop-alert');
+      void toastEl.parentElement.offsetWidth; // trigger reflow
+      toastEl.parentElement.classList.add('pop-alert');
+    }
+
+    // ==========================================
+    // GENERATOR ORDER DEMO FIKTIF
+    // ==========================================
+    function getNextDemoName() {
+      const baseName = DEMO_NAMES[state.nameCursor % DEMO_NAMES.length];
+      const cycle = Math.floor(state.nameCursor / DEMO_NAMES.length);
+      state.nameCursor++;
+      return cycle === 0 ? baseName : `${baseName} #${cycle + 1}`;
+    }
+
+    function createDemoOrder(currentDay, forcedServiceKey = null, forcedWeight = null) {
+      const serviceKeys = Object.keys(SERVICES);
+      const serviceKey = forcedServiceKey || serviceKeys[Math.floor(Math.random() * serviceKeys.length)];
+      const service = SERVICES[serviceKey];
+      // Berat 2 - 7 kg (sesuai kapasitas maksimal mesin 7 kg)
+      const weight = forcedWeight || (Math.floor(Math.random() * 6) + 2);
+      const deadlineDay = currentDay + service.deadlineOffset;
+
+      const order = {
+        id: state.orderCounter++,
+        customer: getNextDemoName(),
+        weight: weight,
+        serviceKey: serviceKey,
+        deadlineDay: deadlineDay,
+        status: 'Antre'
+      };
+      return order;
+    }
+
+    function generateInitialOrders() {
+      // 6 order demo fiktif awal dengan variasi layanan & berat (2-7 kg)
+      const presets = [
+        { service: 'Kilat', weight: 3 },
+        { service: 'Express', weight: 5 },
+        { service: 'Reguler', weight: 6 },
+        { service: 'Reguler', weight: 4 },
+        { service: 'Express', weight: 7 },
+        { service: 'Kilat', weight: 2 }
+      ];
+      return presets.map(p => createDemoOrder(1, p.service, p.weight));
+    }
+
+    // ==========================================
+    // INISIALISASI & RESET PERMAINAN
+    // ==========================================
+    function resetGame() {
+      loadBestScore();
+      state = {
+        day: 1,
+        balance: CONFIG.INITIAL_BALANCE,
+        detergent: CONFIG.INITIAL_DETERGENT_KG,
+        reputation: CONFIG.INITIAL_REPUTATION,
+        machines: [null, null, null],
+        queue: [],
+        completedOrders: 0,
+        orderCounter: 1,
+        nameCursor: 0,
+        isGameOver: false,
+        bestScore: state.bestScore
+      };
+
+      state.queue = generateInitialOrders();
+
+      const modal = document.getElementById('endGameModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+
+      showToast('Permainan dimulai! Modal awal <b>Rp200.000</b>, target <b>Rp1.000.000</b> di akhir Hari 14.');
+      renderAll();
+    }
+
+    // ==========================================
+    // AKSI PEMAIN: BELI DETERJEN
+    // ==========================================
+    function buyDetergent() {
+      if (state.isGameOver) return;
+      if (state.balance < CONFIG.DETERGENT_PACK_COST) {
+        showToast('⚠️ Saldo tidak cukup untuk membeli 10 kg deterjen (butuh <b>Rp30.000</b>).');
+        return;
+      }
+
+      state.balance -= CONFIG.DETERGENT_PACK_COST;
+      state.detergent = Number((state.detergent + CONFIG.DETERGENT_PACK_KG).toFixed(2));
+
+      showToast(`🧴 Membeli <b>+10 kg</b> deterjen seharga <b>Rp30.000</b>. Stok kini <b>${formatKg(state.detergent)}</b>.`);
+      checkImmediateLoss();
+      renderAll();
+    }
+
+    // ==========================================
+    // AKSI PEMAIN: MULAI MENCUCI ORDER
+    // ==========================================
+    function startWash(orderId) {
+      if (state.isGameOver) return;
+
+      const orderIndex = state.queue.findIndex(o => o.id === orderId);
+      if (orderIndex === -1) return;
+
+      const order = state.queue[orderIndex];
+      const emptyMachineIdx = state.machines.findIndex(m => m === null);
+
+      if (emptyMachineIdx === -1) {
+        showToast('⚠️ Semua mesin cuci sedang penuh! Tekan <b>Jalankan Hari</b> untuk memproses.');
+        return;
+      }
+
+      if (order.weight > CONFIG.MACHINE_CAPACITY_KG) {
+        showToast(`⚠️ Berat order (${order.weight} kg) melebihi kapasitas mesin 7 kg.`);
+        return;
+      }
+
+      const neededDetergent = Number((order.weight * CONFIG.DETERGENT_PER_KG).toFixed(2));
+      if (state.detergent < neededDetergent) {
+        showToast(`⚠️ Stok deterjen kurang! Butuh <b>${formatKg(neededDetergent)}</b>, tersedia <b>${formatKg(state.detergent)}</b>.`);
+        return;
+      }
+
+      const opsCost = order.weight * CONFIG.OPS_COST_PER_KG;
+      if (state.balance < opsCost) {
+        showToast(`⚠️ Saldo tidak cukup untuk biaya operasional (<b>${formatRupiah(opsCost)}</b>).`);
+        return;
+      }
+
+      // Potong stok deterjen & biaya operasional
+      state.detergent = Number((state.detergent - neededDetergent).toFixed(2));
+      state.balance -= opsCost;
+
+      // Ubah status & masukkan ke mesin kosong
+      order.status = 'Dicuci';
+      const service = SERVICES[order.serviceKey];
+      state.machines[emptyMachineIdx] = {
+        order: order,
+        remainingDays: service.washDays
+      };
+
+      // Hapus dari antrean
+      state.queue.splice(orderIndex, 1);
+
+      const durasiText = service.washDays === 0 ? 'selesai hari ini' : `selesai dalam ${service.washDays} hari`;
+      showToast(`🫧 <b>${order.customer}</b> (${order.weight} kg) masuk <b>Mesin ${emptyMachineIdx + 1}</b> (${durasiText}). Biaya ops <b>-${formatRupiah(opsCost)}</b>.`);
+
+      checkImmediateLoss();
+      renderAll();
+    }
+
+    // ==========================================
+    // AKSI UTAMA: JALANKAN HARI
+    // ==========================================
+    function advanceDay() {
+      if (state.isGameOver) return;
+
+      let finishedCount = 0;
+      let lateCount = 0;
+      let totalRevenue = 0;
+
+      // 1. Proses order di 3 mesin cuci
+      for (let i = 0; i < state.machines.length; i++) {
+        const slot = state.machines[i];
+        if (!slot) continue;
+
+        // Order yang sedang dicuci maju 1 hari
+        // (Kilat memiliki remainingDays = 0 saat masuk sehingga langsung selesai pada akhir hari tersebut)
+        if (slot.remainingDays > 0) {
+          slot.remainingDays -= 1;
+        }
+
+        // Jika sisa hari <= 0, order selesai!
+        if (slot.remainingDays <= 0) {
+          const order = slot.order;
+          order.status = 'Selesai';
+          const service = SERVICES[order.serviceKey];
+          let payment = order.weight * service.rate;
+
+          // Cek keterlambatan terhadap tenggat hari
+          if (state.day > order.deadlineDay) {
+            payment = Math.round(payment * (1 - CONFIG.LATE_PENALTY_RATE));
+            state.reputation = Math.max(0, state.reputation - CONFIG.LATE_REP_PENALTY);
+            lateCount++;
+          }
+
+          state.balance += payment;
+          totalRevenue += payment;
+          finishedCount++;
+          state.completedOrders++;
+
+          // Kosongkan mesin
+          state.machines[i] = null;
+        }
+      }
+
+      // 2. Cek apakah hari ke-14 baru saja selesai dijalankan
+      if (state.day >= CONFIG.MAX_DAYS) {
+        saveBestScore(state.balance);
+        renderAll();
+        evaluateEndOfDay14(finishedCount, totalRevenue, lateCount);
+        return;
+      }
+
+      // 3. Hari bertambah 1 & 2-4 order demo baru masuk antrean secara acak
+      state.day += 1;
+      const newOrderCount = Math.floor(Math.random() * 3) + 2; // 2, 3, atau 4 order
+      for (let j = 0; j < newOrderCount; j++) {
+        state.queue.push(createDemoOrder(state.day));
+      }
+
+      // Update skor terbaik jika saldo meningkat
+      saveBestScore(state.balance);
+
+      // Ringkasan kejadian hari ini
+      let summaryParts = [`📅 Masuk <b>Hari ${state.day}</b>`];
+      if (finishedCount > 0) {
+        summaryParts.push(`✅ <b>${finishedCount} order</b> selesai (+<b>${formatRupiah(totalRevenue)}</b>)`);
+      }
+      if (lateCount > 0) {
+        summaryParts.push(`⚠️ <b>${lateCount} telat</b> (-20% bayaran, -${lateCount * 5} rep)`);
+      }
+      summaryParts.push(`📥 <b>+${newOrderCount} order</b> baru`);
+
+      showToast(summaryParts.join(' • '));
+
+      checkImmediateLoss();
+      renderAll();
+    }
+
+    // ==========================================
+    // PENGECEKAN MENANG / KALAH
+    // ==========================================
+    function checkImmediateLoss() {
+      // Kalah bila saldo habis atau minus (<= 0) dan tidak ada mesin berjalan yang bisa menyelamatkan
+      // Sesuai aturan: "kalah bila saldo habis/minus atau hari ke-14 lewat tanpa mencapai target."
+      if (state.balance <= 0) {
+        triggerEndGame(
+          false,
+          'Saldo Modal Habis!',
+          `Saldo Anda menyentuh ${formatRupiah(state.balance)}. Operasional laundry tidak dapat dilanjutkan karena kehabisan modal.`
+        );
+      }
+    }
+
+    function evaluateEndOfDay14(finishedCount, totalRevenue, lateCount) {
+      if (state.balance >= CONFIG.TARGET_BALANCE) {
+        triggerEndGame(
+          true,
+          'Selamat! Target Tercapai!',
+          `Akhir Hari ke-14 tercapai dengan saldo ${formatRupiah(state.balance)} (melampaui target Rp1.000.000).`
+        );
+      } else {
+        const kurang = CONFIG.TARGET_BALANCE - state.balance;
+        triggerEndGame(
+          false,
+          'Waktu Habis! Target Belum Tercapai',
+          `Hari ke-14 telah berakhir, namun saldo akhir Anda ${formatRupiah(state.balance)} masih kurang ${formatRupiah(kurang)} dari target Rp1.000.000.`
+        );
+      }
+    }
+
+    function triggerEndGame(isWin, title, reason) {
+      state.isGameOver = true;
+      saveBestScore(state.balance);
+
+      const modal = document.getElementById('endGameModal');
+      const iconEl = document.getElementById('modalIcon');
+      const titleEl = document.getElementById('modalTitle');
+      const reasonEl = document.getElementById('modalReason');
+
+      if (isWin) {
+        iconEl.textContent = '🏆';
+        iconEl.className = 'w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl';
+        titleEl.className = 'text-xl sm:text-2xl font-extrabold text-emerald-800';
+      } else {
+        iconEl.textContent = '📉';
+        iconEl.className = 'w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-4xl';
+        titleEl.className = 'text-xl sm:text-2xl font-extrabold text-rose-700';
+      }
+
+      titleEl.textContent = title;
+      reasonEl.textContent = reason;
+
+      document.getElementById('modalFinalBalance').textContent = formatRupiah(state.balance);
+      document.getElementById('modalBestBalance').textContent = formatRupiah(state.bestScore);
+      document.getElementById('modalFinalRep').textContent = `${state.reputation} / 100`;
+      document.getElementById('modalCompletedCount').textContent = `${state.completedOrders} Order`;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // ==========================================
+    // RENDER TAMPILAN UI
+    // ==========================================
+    function renderAll() {
+      // 1. Header Metrik
+      document.getElementById('dayDisplay').textContent = state.day;
+      document.getElementById('balanceDisplay').textContent = formatRupiah(state.balance);
+      document.getElementById('detergentDisplay').textContent = formatKg(state.detergent);
+      document.getElementById('reputationDisplay').textContent = state.reputation;
+      document.getElementById('bestScoreDisplay').textContent = formatRupiah(state.bestScore);
+
+      // Warna kartu saldo jika mendekati target atau rendah
+      const balanceCard = document.getElementById('balanceCard');
+      if (state.balance >= CONFIG.TARGET_BALANCE) {
+        balanceCard.className = 'bg-emerald-100 border-2 border-emerald-500 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between transition-colors';
+      } else if (state.balance < 30000) {
+        balanceCard.className = 'bg-rose-50 border border-rose-300 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between transition-colors';
+      } else {
+        balanceCard.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-1.5 sm:p-2 flex flex-col justify-between transition-colors';
+      }
+
+      // Tombol Beli Deterjen
+      const canBuyDetergent = !state.isGameOver && state.balance >= CONFIG.DETERGENT_PACK_COST;
+      document.getElementById('btnBuyDetergent').disabled = !canBuyDetergent;
+      document.getElementById('btnBuyDetergentFooter').disabled = !canBuyDetergent;
+
+      // Tombol Jalankan Hari
+      const btnNextDay = document.getElementById('btnNextDay');
+      const nextDayBadge = document.getElementById('nextDayBadge');
+      btnNextDay.disabled = state.isGameOver;
+      if (state.day < CONFIG.MAX_DAYS) {
+        nextDayBadge.textContent = `Ke Hari ${state.day + 1}`;
+      } else {
+        nextDayBadge.textContent = `Selesaikan Hari 14`;
+      }
+
+      // 2. Render 3 Mesin Cuci
+      renderMachines();
+
+      // 3. Render Antrean Order
+      renderQueue();
+    }
+
+    function renderMachines() {
+      const container = document.getElementById('machinesContainer');
+      const emptyCount = state.machines.filter(m => m === null).length;
+      document.getElementById('machineSummary').textContent = `${emptyCount} Kosong • ${3 - emptyCount} Aktif`;
+
+      container.innerHTML = state.machines.map((slot, idx) => {
+        const machineNum = idx + 1;
+        if (!slot) {
+          return `
+            <div class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-2 sm:p-3 flex flex-col lg:flex-row items-center justify-between gap-1.5 text-center lg:text-left transition">
+              <div class="flex flex-col lg:flex-row items-center gap-1.5 lg:gap-2.5">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-base sm:text-lg font-bold shrink-0">
+                  🧺
+                </div>
+                <div>
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-700">Mesin ${machineNum}</div>
+                  <div class="text-[11px] font-semibold text-emerald-600">Kosong (Siap)</div>
+                </div>
+              </div>
+              <span class="hidden sm:inline-block text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg">Maks 7 kg</span>
+            </div>
+          `;
+        } else {
+          const { order, remainingDays } = slot;
+          const service = SERVICES[order.serviceKey];
+          const isLateRisk = state.day > order.deadlineDay;
+          const sisaText = remainingDays === 0 ? 'Selesai hari ini' : `Sisa ${remainingDays} hari`;
+
+          return `
+            <div class="bg-sky-50 border-2 border-sky-400 rounded-2xl p-2 sm:p-3 flex flex-col lg:flex-row items-center justify-between gap-1.5 text-center lg:text-left shadow-xs">
+              <div class="flex flex-col lg:flex-row items-center gap-1.5 lg:gap-2.5 min-w-0 w-full">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-base sm:text-lg shrink-0">
+                  <span class="drum-spin inline-block">🌀</span>
+                </div>
+                <div class="min-w-0 w-full">
+                  <div class="flex items-center justify-center lg:justify-start gap-1">
+                    <span class="text-xs sm:text-sm font-extrabold text-sky-950 truncate">M${machineNum}: ${order.customer}</span>
+                  </div>
+                  <div class="text-[11px] text-sky-800 font-semibold truncate">
+                    ${order.weight} kg • ${service.name}
+                  </div>
+                  <div class="mt-0.5 flex flex-wrap items-center justify-center lg:justify-start gap-1">
+                    <span class="text-[10px] font-bold bg-sky-600 text-white px-1.5 py-0.5 rounded-md">${sisaText}</span>
+                    ${isLateRisk ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-md">Telat!</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+
+    function renderQueue() {
+      const container = document.getElementById('queueContainer');
+      document.getElementById('queueCountBadge').textContent = state.queue.length;
+
+      if (state.queue.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-8 px-4 text-slate-400">
+            <div class="text-3xl mb-2">✨</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-600">Antrean Kosong</div>
+            <p class="text-xs mt-1">Tekan tombol <b>Jalankan Hari</b> di bawah untuk melanjutkan hari dan menerima pelanggan baru.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const hasEmptyMachine = state.machines.some(m => m === null);
+
+      container.innerHTML = state.queue.map(order => {
+        const service = SERVICES[order.serviceKey];
+        const neededDetergent = Number((order.weight * CONFIG.DETERGENT_PER_KG).toFixed(2));
+        const opsCost = order.weight * CONFIG.OPS_COST_PER_KG;
+        const grossRevenue = order.weight * service.rate;
+
+        // Validasi syarat tombol Cuci
+        const weightOk = order.weight <= CONFIG.MACHINE_CAPACITY_KG;
+        const detergentOk = state.detergent >= neededDetergent;
+        const balanceOk = state.balance >= opsCost;
+        const canWash = !state.isGameOver && hasEmptyMachine && weightOk && detergentOk && balanceOk;
+
+        // Status tenggat terhadap hari saat ini
+        const daysLeft = order.deadlineDay - state.day;
+        let deadlineBadge = '';
+        if (daysLeft < 0) {
+          deadlineBadge = `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-md">⚠️ Lewat Tenggat (H${order.deadlineDay})</span>`;
+        } else if (daysLeft === 0) {
+          deadlineBadge = `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">⏰ Tenggat Hari Ini (H${order.deadlineDay})</span>`;
+        } else {
+          deadlineBadge = `<span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md">Tenggat: Hari ${order.deadlineDay}</span>`;
+        }
+
+        // Alasan tombol nonaktif (untuk info cepat)
+        let blockReason = '';
+        if (!hasEmptyMachine) blockReason = 'Mesin penuh';
+        else if (!weightOk) blockReason = '> 7 kg';
+        else if (!detergentOk) blockReason = 'Deterjen kurang';
+        else if (!balanceOk) blockReason = 'Saldo kurang';
+
+        return `
+          <div class="border border-slate-200 hover:border-sky-300 bg-slate-50/50 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 transition">
+            <div class="min-w-0 flex-1 space-y-1">
+              <!-- Baris Nama, Berat, Layanan -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${order.customer}</span>
+                <span class="text-[11px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-md">${order.weight} kg</span>
+                <span class="text-[10px] sm:text-[11px] font-bold border px-2 py-0.5 rounded-md ${service.badgeClass}">
+                  ${service.name} (${service.washDays === 0 ? 'Hari ini' : service.washDays + ' hr'})
+                </span>
+                <span class="text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded-md">
+                  ${order.status}
+                </span>
+              </div>
+
+              <!-- Baris Info Ekonomi & Tenggat -->
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600">
+                <span>Bayar: <b class="text-emerald-700">${formatRupiah(grossRevenue)}</b></span>
+                <span>Ops: <b class="text-rose-600">-${formatRupiah(opsCost)}</b></span>
+                <span>Deterjen: <b class="text-indigo-700">${formatKg(neededDetergent)}</b></span>
+                ${deadlineBadge}
+              </div>
+            </div>
+
+            <!-- Tombol Cuci -->
+            <div class="shrink-0 flex flex-col items-end">
+              <button
+                type="button"
+                onclick="startWash(${order.id})"
+                ${canWash ? '' : 'disabled'}
+                class="bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-xs transition cursor-pointer min-w-[72px]"
+              >
+                🫧 Cuci
+              </button>
+              ${blockReason ? `<span class="text-[10px] font-semibold text-rose-500 mt-0.5">${blockReason}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Mulai permainan saat halaman siap
+    window.addEventListener('DOMContentLoaded', () => {
+      resetGame();
+    });
+  </script>
+</body>
+</html>

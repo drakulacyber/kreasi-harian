@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catatan Servis Motor</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f5f4; color: #1f2937; }
+  header { background: #0f766e; color: #fff; padding: 20px 16px 16px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; opacity: .9; font-size: 14px; }
+  .demo-tag { display: inline-block; margin-top: 10px; background: #f59e0b; color: #1f2937; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+  .card .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .card .value { font-size: 20px; font-weight: 700; }
+  .card .sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .km-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .km-row input { width: 160px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; background: #0f766e; color: #fff; }
+  button.secondary { background: #e2e8f0; color: #1f2937; }
+  button.danger { background: #fee2e2; color: #b91c1c; }
+  button:hover { opacity: .9; }
+  .reminder { display: flex; justify-content: space-between; gap: 12px; align-items: center; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  .reminder .nama { font-weight: 700; }
+  .reminder .detail { font-size: 13px; color: #475569; margin-top: 2px; }
+  .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .badge.aman { background: #dcfce7; color: #166534; }
+  .badge.segera { background: #fef3c7; color: #92400e; }
+  .badge.lewat { background: #fee2e2; color: #991b1b; }
+  .badge.belum { background: #e2e8f0; color: #475569; }
+  form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 56px; }
+  .form-actions { margin-top: 12px; display: flex; gap: 8px; }
+  .error { color: #b91c1c; font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .filter-row select { width: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  th { font-size: 12px; color: #64748b; text-transform: uppercase; }
+  .empty { color: #64748b; font-size: 14px; padding: 12px 0; }
+  footer { text-align: center; color: #64748b; font-size: 12px; padding: 8px 16px 24px; }
+  @media (max-width: 560px) { table { font-size: 13px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛵 Catatan Servis Motor</h1>
+  <p>Logbook perawatan motor kurir — pengingat ganti oli &amp; servis berkala, semua tersimpan di HP.</p>
+  <span class="demo-tag">DATA DEMO — semua angka &amp; bengkel di bawah ini fiktif</span>
+</header>
+<main>
+
+  <section id="ringkasan">
+    <h2>Ringkasan</h2>
+    <div class="cards">
+      <div class="card"><div class="label">KM Saat Ini</div><div class="value" id="km-value">—</div><div class="sub" id="km-sub"></div></div>
+      <div class="card"><div class="label">Servis Terakhir</div><div class="value" id="terakhir-value" style="font-size:16px">—</div><div class="sub" id="terakhir-sub"></div></div>
+      <div class="card"><div class="label">Total Biaya Servis</div><div class="value" id="biaya-value">—</div><div class="sub" id="biaya-sub"></div></div>
+      <div class="card"><div class="label">Jumlah Servis</div><div class="value" id="jumlah-value">—</div><div class="sub">tercatat di logbook</div></div>
+    </div>
+    <div class="km-row">
+      <label for="km-input" style="margin:0">Ubah KM saat ini:</label>
+      <input type="number" id="km-input" min="0" step="1" inputmode="numeric">
+      <button type="button" id="btn-km">Simpan KM</button>
+    </div>
+  </section>
+
+  <section id="pengingat">
+    <h2>⏰ Pengingat Servis</h2>
+    <div id="daftar-pengingat"></div>
+  </section>
+
+  <section id="form-servis">
+    <h2>➕ Tambah Servis</h2>
+    <form id="form-tambah">
+      <div class="grid">
+        <div><label for="f-tanggal">Tanggal *</label><input type="date" id="f-tanggal" required></div>
+        <div><label for="f-jenis">Jenis Servis *</label>
+          <select id="f-jenis" required>
+            <option value="">— Pilih —</option>
+            <option>Ganti Oli</option>
+            <option>Kampas Rem</option>
+            <option>Busi</option>
+            <option>Rantai &amp; Gir</option>
+            <option>Ganti Ban</option>
+            <option>Aki</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div><label for="f-km">KM saat servis *</label><input type="number" id="f-km" min="0" step="1" inputmode="numeric" placeholder="cth 24350"></div>
+        <div><label for="f-biaya">Biaya (Rp) *</label><input type="number" id="f-biaya" min="0" step="1000" inputmode="numeric" placeholder="cth 65000"></div>
+        <div><label for="f-bengkel">Bengkel</label><input type="text" id="f-bengkel" placeholder="cth Bengkel Jaya Motor"></div>
+        <div><label for="f-catatan">Catatan</label><input type="text" id="f-catatan" placeholder="cth Oli MPX 10W-30"></div>
+      </div>
+      <div class="form-actions"><button type="submit">Simpan Servis</button></div>
+      <div class="error" id="form-error"></div>
+    </form>
+  </section>
+
+  <section id="riwayat">
+    <h2>📋 Riwayat Servis</h2>
+    <div class="filter-row">
+      <label for="filter-jenis" style="margin:0">Filter:</label>
+      <select id="filter-jenis">
+        <option value="">Semua jenis</option>
+        <option>Ganti Oli</option>
+        <option>Kampas Rem</option>
+        <option>Busi</option>
+        <option>Rantai &amp; Gir</option>
+        <option>Ganti Ban</option>
+        <option>Aki</option>
+        <option>Lainnya</option>
+      </select>
+      <button type="button" class="secondary" id="btn-reset">Kembalikan Data Demo</button>
+    </div>
+    <div id="daftar-servis"></div>
+  </section>
+
+</main>
+<footer>Catatan Servis Motor — dibuat 1 Des 2026. Data tersimpan di localStorage HP (tidak dikirim ke mana pun). Semua contoh data fiktif.</footer>
+
+<script>
+/* ===== Logika murni (bisa diuji tanpa DOM) ===== */
+var INTERVALS = {
+  'Ganti Oli':    { km: 2000,  hari: 90 },
+  'Kampas Rem':   { km: 10000, hari: null },
+  'Busi':         { km: 8000,  hari: null },
+  'Rantai & Gir': { km: 12000, hari: null },
+  'Ganti Ban':    { km: 15000, hari: null },
+  'Aki':          { km: null,  hari: 730 }
+};
+var JENIS_REMINDER = Object.keys(INTERVALS);
+var BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+function formatRupiah(n) {
+  return 'Rp' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function formatTanggal(iso) {
+  var p = iso.split('-');
+  if (p.length !== 3) return iso;
+  return parseInt(p[2], 10) + ' ' + BULAN[parseInt(p[1], 10) - 1] + ' ' + p[0];
+}
+function daysBetween(a, b) {
+  return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+function todayISO() {
+  var d = new Date();
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+
+/* status: 'aman' | 'segera' | 'lewat' | 'belum' */
+function computeReminder(jenis, last, kmSaatIni, today) {
+  var iv = INTERVALS[jenis];
+  if (!iv) return { jenis: jenis, status: 'belum', sisaKm: null, sisaHari: null, pesan: 'Tidak ada interval otomatis untuk jenis ini.' };
+  if (!last) return { jenis: jenis, status: 'belum', sisaKm: null, sisaHari: null, pesan: 'Belum pernah dicatat — tambahkan servis pertama.' };
+  var sisaKm = iv.km != null ? iv.km - (kmSaatIni - last.km) : null;
+  var sisaHari = iv.hari != null ? iv.hari - daysBetween(last.tanggal, today) : null;
+  var status = 'aman';
+  if ((sisaKm != null && sisaKm <= 0) || (sisaHari != null && sisaHari <= 0)) status = 'lewat';
+  else if ((sisaKm != null && sisaKm <= 500) || (sisaHari != null && sisaHari <= 14)) status = 'segera';
+  var parts = [];
+  if (sisaKm != null) parts.push(sisaKm >= 0 ? ('sisa ' + sisaKm.toLocaleString('id-ID') + ' km') : ('lewat ' + Math.abs(sisaKm).toLocaleString('id-ID') + ' km'));
+  if (sisaHari != null) parts.push(sisaHari >= 0 ? ('sisa ' + sisaHari + ' hari') : ('lewat ' + Math.abs(sisaHari) + ' hari'));
+  var pesan = 'Terakhir ' + formatTanggal(last.tanggal) + ' di KM ' + last.km.toLocaleString('id-ID') + ' — ' + parts.join(' · ') + '.';
+  if (status === 'lewat') pesan = 'Sudah waktunya servis! ' + pesan;
+  if (status === 'segera') pesan = 'Segera jadwalkan servis. ' + pesan;
+  return { jenis: jenis, status: status, sisaKm: sisaKm, sisaHari: sisaHari, pesan: pesan };
+}
+
+function validateService(s, today) {
+  var errs = [];
+  if (!s.tanggal || !/^\d{4}-\d{2}-\d{2}$/.test(s.tanggal)) errs.push('Tanggal wajib diisi.');
+  else if (s.tanggal > today) errs.push('Tanggal tidak boleh di masa depan.');
+  if (!s.jenis) errs.push('Jenis servis wajib dipilih.');
+  if (s.km == null || s.km === '' || isNaN(Number(s.km)) || Number(s.km) < 0 || Math.floor(Number(s.km)) !== Number(s.km)) errs.push('KM harus bilangan bulat 0 atau lebih.');
+  if (s.biaya == null || s.biaya === '' || isNaN(Number(s.biaya)) || Number(s.biaya) < 0) errs.push('Biaya harus angka 0 atau lebih.');
+  return errs;
+}
+function computeTotals(list) {
+  var total = 0, terakhir = null;
+  list.forEach(function (s) {
+    total += Number(s.biaya) || 0;
+    if (!terakhir || s.tanggal > terakhir.tanggal) terakhir = s;
+  });
+  return { totalBiaya: total, jumlah: list.length, terakhir: terakhir };
+}
+function filterServices(list, jenis) {
+  if (!jenis) return list.slice();
+  return list.filter(function (s) { return s.jenis === jenis; });
+}
+function sortServices(list) {
+  return list.slice().sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
+}
+function demoData() {
+  return {
+    km: 24350,
+    services: [
+      { tanggal: '2026-11-02', jenis: 'Ganti Oli',    km: 22600, biaya: 65000,  bengkel: 'Bengkel Jaya Motor', catatan: 'Oli MPX 10W-30' },
+      { tanggal: '2026-10-20', jenis: 'Kampas Rem',   km: 21300, biaya: 85000,  bengkel: 'Bengkel Jaya Motor', catatan: 'Kampas rem depan' },
+      { tanggal: '2026-09-30', jenis: 'Rantai & Gir', km: 20400, biaya: 210000, bengkel: 'Bengkel Jaya Motor', catatan: 'Satu set rantai + gir' },
+      { tanggal: '2026-08-20', jenis: 'Busi',         km: 16100, biaya: 35000,  bengkel: 'Bengkel Jaya Motor', catatan: 'Busi standar' },
+      { tanggal: '2026-08-15', jenis: 'Ganti Ban',    km: 17600, biaya: 320000, bengkel: 'Bengkel Jaya Motor', catatan: 'Ban belakang' },
+      { tanggal: '2026-07-10', jenis: 'Aki',          km: 15800, biaya: 180000, bengkel: 'Bengkel Jaya Motor', catatan: 'Aki kering 12V' }
+    ]
+  };
+}
+
+/* ===== UI (hanya jalan di browser) ===== */
+var STORAGE_KEY = 'catatanServisMotor.v1';
+var state = null;
+
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { var p = JSON.parse(raw); if (p && typeof p.km === 'number' && Array.isArray(p.services)) return p; }
+  } catch (e) {}
+  return demoData();
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+var LABEL_STATUS = { aman: 'Aman', segera: 'Segera', lewat: 'Lewat!', belum: 'Belum ada' };
+
+function renderAll() {
+  var t = computeTotals(state.services);
+  document.getElementById('km-value').textContent = state.km.toLocaleString('id-ID') + ' km';
+  document.getElementById('km-sub').textContent = 'Motor kurir (demo)';
+  document.getElementById('km-input').value = state.km;
+  if (t.terakhir) {
+    document.getElementById('terakhir-value').textContent = t.terakhir.jenis;
+    document.getElementById('terakhir-sub').textContent = formatTanggal(t.terakhir.tanggal) + ' · ' + formatRupiah(t.terakhir.biaya);
+  } else {
+    document.getElementById('terakhir-value').textContent = '—';
+    document.getElementById('terakhir-sub').textContent = 'belum ada servis';
+  }
+  document.getElementById('biaya-value').textContent = formatRupiah(t.totalBiaya);
+  document.getElementById('biaya-sub').textContent = 'sejak ' + (t.terakhir ? formatTanggal(sortServices(state.services).slice(-1)[0].tanggal) : '—');
+  document.getElementById('jumlah-value').textContent = t.jumlah + ' servis';
+
+  var today = todayISO();
+  var html = '';
+  JENIS_REMINDER.forEach(function (jenis) {
+    var last = null;
+    state.services.forEach(function (s) {
+      if (s.jenis === jenis && (!last || s.tanggal > last.tanggal)) last = s;
+    });
+    var r = computeReminder(jenis, last, state.km, today);
+    html += '<div class="reminder"><div><div class="nama">' + esc(jenis) + '</div><div class="detail">' + esc(r.pesan) + '</div></div>'
+      + '<span class="badge ' + r.status + '">' + LABEL_STATUS[r.status] + '</span></div>';
+  });
+  document.getElementById('daftar-pengingat').innerHTML = html;
+
+  var f = document.getElementById('filter-jenis').value;
+  var rows = sortServices(filterServices(state.services, f));
+  if (!rows.length) {
+    document.getElementById('daftar-servis').innerHTML = '<div class="empty">Belum ada servis untuk filter ini.</div>';
+  } else {
+    var th = '<table><thead><tr><th>Tanggal</th><th>Jenis</th><th>KM</th><th>Biaya</th><th>Bengkel / Catatan</th><th></th></tr></thead><tbody>';
+    rows.forEach(function (s, i) {
+      var idx = state.services.indexOf(s);
+      th += '<tr><td>' + esc(formatTanggal(s.tanggal)) + '</td><td>' + esc(s.jenis) + '</td><td>' + Number(s.km).toLocaleString('id-ID') + '</td><td>' + esc(formatRupiah(s.biaya)) + '</td><td>' + esc(s.bengkel || '—') + (s.catatan ? '<br><span style="color:#64748b">' + esc(s.catatan) + '</span>' : '') + '</td>'
+        + '<td><button type="button" class="danger" data-hapus="' + idx + '">Hapus</button></td></tr>';
+    });
+    document.getElementById('daftar-servis').innerHTML = th + '</tbody></table>';
+  }
+}
+
+function init() {
+  state = loadState();
+  renderAll();
+  document.getElementById('btn-km').addEventListener('click', function () {
+    var v = Number(document.getElementById('km-input').value);
+    if (isNaN(v) || v < 0 || Math.floor(v) !== v) { alert('KM harus bilangan bulat 0 atau lebih.'); return; }
+    state.km = v; saveState(); renderAll();
+  });
+  document.getElementById('filter-jenis').addEventListener('change', renderAll);
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    if (confirm('Kembalikan semua data ke data demo?')) { state = demoData(); saveState(); renderAll(); }
+  });
+  document.getElementById('daftar-servis').addEventListener('click', function (e) {
+    var idx = e.target && e.target.getAttribute ? e.target.getAttribute('data-hapus') : null;
+    if (idx != null && confirm('Hapus catatan servis ini?')) {
+      state.services.splice(Number(idx), 1); saveState(); renderAll();
+    }
+  });
+  document.getElementById('form-tambah').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var s = {
+      tanggal: document.getElementById('f-tanggal').value,
+      jenis: document.getElementById('f-jenis').value,
+      km: Number(document.getElementById('f-km').value),
+      biaya: Number(document.getElementById('f-biaya').value),
+      bengkel: document.getElementById('f-bengkel').value.trim(),
+      catatan: document.getElementById('f-catatan').value.trim()
+    };
+    var errs = validateService(s, todayISO());
+    var errEl = document.getElementById('form-error');
+    if (errs.length) { errEl.textContent = errs.join(' '); return; }
+    errEl.textContent = '';
+    state.services.push(s);
+    if (s.km > state.km) state.km = s.km;
+    saveState(); renderAll();
+    e.target.reset();
+    alert('Servis tersimpan.');
+  });
+}
+
+if (typeof document !== 'undefined' && document.getElementById) { init(); }
+</script>
+</body>
+</html>

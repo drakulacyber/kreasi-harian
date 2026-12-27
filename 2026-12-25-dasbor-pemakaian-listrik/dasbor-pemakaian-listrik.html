@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dasbor Pemakaian Listrik Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; padding: 16px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin-bottom: 6px; }
+  .label { display: inline-block; background: #f59e0b; color: #1c1005; font-weight: 700; font-size: .78rem; padding: 3px 10px; border-radius: 999px; margin-bottom: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
+  .card .judul { font-size: .78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
+  .card .nilai { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+  .card .sub { font-size: .82rem; color: #94a3b8; margin-top: 2px; }
+  section { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  section h2 { font-size: 1.02rem; margin-bottom: 12px; }
+  .grafik { display: flex; align-items: flex-end; gap: 8px; height: 170px; }
+  .kolom { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+  .batang { width: 100%; max-width: 52px; background: #38bdf8; border-radius: 8px 8px 0 0; min-height: 4px; }
+  .batang.tertinggi { background: #f59e0b; }
+  .kolom .angka { font-size: .75rem; font-weight: 700; }
+  .kolom .hari { font-size: .72rem; color: #94a3b8; }
+  .ruang { margin-bottom: 12px; }
+  .ruang .baris { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 4px; }
+  .rel { background: #0f172a; border-radius: 999px; height: 10px; overflow: hidden; }
+  .isi { background: #34d399; height: 100%; border-radius: 999px; }
+  form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  label { font-size: .82rem; color: #94a3b8; display: block; margin-bottom: 4px; }
+  select, input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+  button { padding: 11px 18px; border: 0; border-radius: 10px; font-weight: 700; font-size: .95rem; cursor: pointer; }
+  .utama { background: #38bdf8; color: #082f49; width: 100%; margin-top: 12px; }
+  .kedua { background: #334155; color: #e2e8f0; }
+  .baris-tombol { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .baris-tombol button { flex: 1; min-width: 150px; }
+  #pesan { margin-top: 10px; font-size: .9rem; min-height: 1.2em; }
+  #pesan.error { color: #f87171; }
+  #pesan.sukses { color: #34d399; }
+  .catatan { font-size: .8rem; color: #94a3b8; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚡ Dasbor Pemakaian Listrik Demo</h1>
+  <span class="label">DATA DEMO — angka fiktif, bukan tagihan resmi</span>
+
+  <div class="cards">
+    <div class="card"><div class="judul">Total Minggu Ini</div><div class="nilai" id="totalKwh">–</div><div class="sub">7 hari</div></div>
+    <div class="card"><div class="judul">Rata-rata per Hari</div><div class="nilai" id="rataKwh">–</div><div class="sub">kWh / hari</div></div>
+    <div class="card"><div class="judul">Hari Tertinggi</div><div class="nilai" id="hariTertinggi">–</div><div class="sub" id="nilaiTertinggi">–</div></div>
+    <div class="card"><div class="judul">Estimasi Biaya Minggu</div><div class="nilai" id="biayaMinggu">–</div><div class="sub" id="biaya30">–</div></div>
+  </div>
+
+  <section>
+    <h2>Pemakaian per Hari (kWh)</h2>
+    <div class="grafik" id="grafik"></div>
+  </section>
+
+  <section>
+    <h2>Rincian per Ruangan / Alat</h2>
+    <div id="daftarRuang"></div>
+  </section>
+
+  <section>
+    <h2>Tambah Pemakaian</h2>
+    <form id="formTambah">
+      <div class="grid">
+        <div><label for="pilihHari">Hari</label><select id="pilihHari"></select></div>
+        <div><label for="pilihRuang">Ruangan / Alat</label><select id="pilihRuang"></select></div>
+        <div><label for="inputKwh">Jumlah (kWh)</label><input id="inputKwh" type="number" step="0.1" min="0" max="20" placeholder="mis. 1,2"></div>
+      </div>
+      <button type="submit" class="utama">Tambah</button>
+    </form>
+    <div id="pesan" role="status"></div>
+  </section>
+
+  <section>
+    <h2>Tarif &amp; Reset</h2>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">
+      <div><label for="inputTarif">Tarif demo (Rp/kWh, 500–5.000)</label><input id="inputTarif" type="number" step="50" min="500" max="5000"></div>
+    </div>
+    <div class="baris-tombol">
+      <button type="button" class="kedua" id="tombolTarif">Ubah Tarif</button>
+      <button type="button" class="kedua" id="tombolReset">Kembalikan Data Demo</button>
+    </div>
+  </section>
+
+  <p class="catatan">Cara pakai: lihat grafik dan rincian ruangan, tambah pemakaian pada hari &amp; ruangan tertentu, atau ubah tarif demo — semua angka langsung berubah. Data tersimpan di perangkat ini (localStorage), tidak terkirim ke mana pun dan tidak tersinkron. Angka awal seluruhnya fiktif untuk belajar membaca dasbor, bukan catatan meteran sungguhan.</p>
+</div>
+
+<script>
+"use strict";
+const KUNCI_SIMPAN = "dasbor-listrik-demo-v1";
+const TARIF_MIN = 500, TARIF_MAKS = 5000, TAMBAH_MAKS = 20;
+
+function bulat2(n) { return Math.round(n * 100) / 100; }
+
+function dataDemo() {
+  return {
+    tarif: 1500,
+    hari: [
+      { nama: "Senin", kwh: 8.5 }, { nama: "Selasa", kwh: 9.2 },
+      { nama: "Rabu", kwh: 7.8 }, { nama: "Kamis", kwh: 10.4 },
+      { nama: "Jumat", kwh: 9.0 }, { nama: "Sabtu", kwh: 12.6 },
+      { nama: "Minggu", kwh: 11.3 }
+    ],
+    ruangan: [
+      { nama: "AC", kwh: 28.4 }, { nama: "Kulkas", kwh: 14.0 },
+      { nama: "TV & Lainnya", kwh: 11.7 }, { nama: "Lampu", kwh: 8.2 },
+      { nama: "Mesin Cuci", kwh: 6.5 }
+    ]
+  };
+}
+
+function totalKwh(state) { return bulat2(state.hari.reduce((s, h) => s + h.kwh, 0)); }
+function totalRuangan(state) { return bulat2(state.ruangan.reduce((s, r) => s + r.kwh, 0)); }
+function rataRata(state) { return state.hari.length ? totalKwh(state) / state.hari.length : 0; }
+function hariTertinggi(state) {
+  return state.hari.reduce((maks, h) => (h.kwh > maks.kwh ? h : maks), state.hari[0]);
+}
+function estimasiMinggu(state) { return Math.round(totalKwh(state) * state.tarif); }
+function estimasi30Hari(state) { return Math.round(rataRata(state) * 30 * state.tarif); }
+function persenRuangan(state, ruangan) {
+  const t = totalKwh(state);
+  return t > 0 ? (ruangan.kwh / t) * 100 : 0;
+}
+function ruanganTerurut(state) {
+  return state.ruangan.slice().sort((a, b) => b.kwh - a.kwh);
+}
+
+function tambahPemakaian(state, namaHari, namaRuang, kwh) {
+  const hari = state.hari.find(h => h.nama === namaHari);
+  const ruang = state.ruangan.find(r => r.nama === namaRuang);
+  if (!hari) return { ok: false, error: "Hari tidak dikenal." };
+  if (!ruang) return { ok: false, error: "Ruangan/alat tidak dikenal." };
+  if (typeof kwh !== "number" || !isFinite(kwh) || kwh <= 0)
+    return { ok: false, error: "Jumlah kWh harus lebih dari 0." };
+  if (kwh > TAMBAH_MAKS)
+    return { ok: false, error: "Jumlah kWh maksimal " + TAMBAH_MAKS + " sekali tambah." };
+  hari.kwh = bulat2(hari.kwh + kwh);
+  ruang.kwh = bulat2(ruang.kwh + kwh);
+  return { ok: true };
+}
+
+function ubahTarif(state, tarif) {
+  if (typeof tarif !== "number" || !isFinite(tarif) || tarif < TARIF_MIN || tarif > TARIF_MAKS)
+    return { ok: false, error: "Tarif harus antara Rp500 dan Rp5.000 per kWh." };
+  state.tarif = Math.round(tarif);
+  return { ok: true };
+}
+
+function validasiData(d) {
+  if (!d || typeof d !== "object") return false;
+  if (typeof d.tarif !== "number" || d.tarif < TARIF_MIN || d.tarif > TARIF_MAKS) return false;
+  if (!Array.isArray(d.hari) || d.hari.length !== 7) return false;
+  if (!Array.isArray(d.ruangan) || d.ruangan.length === 0) return false;
+  const itemOk = x => x && typeof x.nama === "string" && x.nama.length > 0 &&
+    typeof x.kwh === "number" && isFinite(x.kwh) && x.kwh >= 0;
+  return d.hari.every(itemOk) && d.ruangan.every(itemOk);
+}
+
+function muatData(storage) {
+  try {
+    const mentah = storage.getItem(KUNCI_SIMPAN);
+    if (!mentah) return dataDemo();
+    const d = JSON.parse(mentah);
+    return validasiData(d) ? d : dataDemo();
+  } catch (e) { return dataDemo(); }
+}
+function simpanData(storage, state) {
+  try { storage.setItem(KUNCI_SIMPAN, JSON.stringify(state)); } catch (e) { /* abaikan */ }
+}
+
+function formatKwh(n) { return n.toFixed(1).replace(".", ",") + " kWh"; }
+function formatPersen(n) { return n.toFixed(1).replace(".", ",") + "%"; }
+function formatRupiah(n) {
+  return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+if (typeof document !== "undefined" && document.getElementById("grafik")) {
+  let state = muatData(window.localStorage);
+  const $ = id => document.getElementById(id);
+  const pesan = $("pesan");
+
+  function tampilPesan(teks, jenis) {
+    pesan.textContent = teks;
+    pesan.className = jenis || "";
+  }
+
+  function render() {
+    const total = totalKwh(state);
+    const tertinggi = hariTertinggi(state);
+    $("totalKwh").textContent = formatKwh(total);
+    $("rataKwh").textContent = formatKwh(rataRata(state));
+    $("hariTertinggi").textContent = tertinggi.nama;
+    $("nilaiTertinggi").textContent = formatKwh(tertinggi.kwh);
+    $("biayaMinggu").textContent = formatRupiah(estimasiMinggu(state));
+    $("biaya30").textContent = "Estimasi 30 hari: " + formatRupiah(estimasi30Hari(state)) +
+      " (tarif " + formatRupiah(state.tarif) + "/kWh)";
+
+    const maks = Math.max.apply(null, state.hari.map(h => h.kwh).concat([1]));
+    $("grafik").innerHTML = state.hari.map(h =>
+      '<div class="kolom"><div class="angka">' + h.kwh.toFixed(1).replace(".", ",") + '</div>' +
+      '<div class="batang' + (h === tertinggi ? " tertinggi" : "") + '" style="height:' +
+      Math.max(4, Math.round((h.kwh / maks) * 120)) + 'px"></div>' +
+      '<div class="hari">' + h.nama.slice(0, 3) + "</div></div>"
+    ).join("");
+
+    $("daftarRuang").innerHTML = ruanganTerurut(state).map(r =>
+      '<div class="ruang"><div class="baris"><span>' + r.nama + "</span><span>" +
+      formatKwh(r.kwh) + " (" + formatPersen(persenRuangan(state, r)) + ')</span></div>' +
+      '<div class="rel"><div class="isi" style="width:' +
+      Math.min(100, persenRuangan(state, r)).toFixed(1) + '%"></div></div></div>'
+    ).join("");
+
+    $("pilihHari").innerHTML = state.hari.map(h =>
+      '<option value="' + h.nama + '">' + h.nama + "</option>").join("");
+    $("pilihRuang").innerHTML = state.ruangan.map(r =>
+      '<option value="' + r.nama + '">' + r.nama + "</option>").join("");
+    $("inputTarif").value = state.tarif;
+  }
+
+  $("formTambah").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const kwh = parseFloat(String($("inputKwh").value).replace(",", "."));
+    const hasil = tambahPemakaian(state, $("pilihHari").value, $("pilihRuang").value, kwh);
+    if (!hasil.ok) { tampilPesan(hasil.error, "error"); return; }
+    simpanData(window.localStorage, state);
+    render();
+    $("inputKwh").value = "";
+    tampilPesan("Pemakaian ditambahkan. Total minggu ini sekarang " + formatKwh(totalKwh(state)) + ".", "sukses");
+  });
+
+  $("tombolTarif").addEventListener("click", () => {
+    const hasil = ubahTarif(state, parseFloat($("inputTarif").value));
+    if (!hasil.ok) { tampilPesan(hasil.error, "error"); return; }
+    simpanData(window.localStorage, state);
+    render();
+    tampilPesan("Tarif demo diubah ke " + formatRupiah(state.tarif) + "/kWh.", "sukses");
+  });
+
+  $("tombolReset").addEventListener("click", () => {
+    state = dataDemo();
+    simpanData(window.localStorage, state);
+    render();
+    tampilPesan("Data demo dikembalikan ke angka awal.", "sukses");
+  });
+
+  render();
+}
+</script>
+</body>
+</html>

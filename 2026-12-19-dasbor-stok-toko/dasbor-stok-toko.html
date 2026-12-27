@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dasbor Stok Toko Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; padding: 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 16px; }
+  h1 { font-size: 1.6rem; }
+  .demo-label { display: inline-block; margin-top: 8px; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: .8rem; letter-spacing: .05em; }
+  .sub { color: #475569; margin-top: 8px; font-size: .92rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(15,23,42,.08); text-align: center; }
+  .card .label { font-size: .8rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
+  .card .value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+  .card.warn .value { color: #dc2626; }
+  section { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(15,23,42,.08); margin-bottom: 16px; }
+  h2 { font-size: 1.05rem; margin-bottom: 12px; }
+  .bar-row { display: grid; grid-template-columns: 90px 1fr 110px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .88rem; }
+  .bar-track { background: #e2e8f0; border-radius: 999px; height: 18px; overflow: hidden; }
+  .bar-fill { background: #2563eb; height: 100%; border-radius: 999px; min-width: 2px; }
+  .bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .controls input[type="search"] { flex: 1 1 180px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
+  button { cursor: pointer; border: none; border-radius: 10px; padding: 10px 14px; font-size: .95rem; font-weight: 600; background: #e2e8f0; color: #0f172a; }
+  button:active { transform: scale(.97); }
+  button.filter.active { background: #2563eb; color: #fff; }
+  .item { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .item-name { font-weight: 700; }
+  .item-cat { color: #64748b; font-size: .85rem; }
+  .badge { border-radius: 999px; padding: 3px 12px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+  .badge.aman { background: #dcfce7; color: #166534; }
+  .badge.menipis { background: #fef9c3; color: #854d0e; }
+  .badge.habis { background: #fee2e2; color: #991b1b; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; font-size: .9rem; color: #334155; font-variant-numeric: tabular-nums; }
+  .item-actions { display: flex; gap: 8px; }
+  .item-actions button { flex: 1; }
+  .btn-minus { background: #fee2e2; }
+  .btn-plus { background: #dcfce7; }
+  .btn-del { background: #f1f5f9; color: #b91c1c; }
+  .empty { text-align: center; color: #64748b; padding: 24px 0; }
+  form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  label { font-size: .85rem; color: #475569; display: block; }
+  form input, form select { width: 100%; margin-top: 4px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
+  .btn-primary { background: #2563eb; color: #fff; width: 100%; margin-top: 12px; padding: 12px; }
+  .error { display: none; margin-top: 10px; background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+  .btn-reset { width: 100%; background: #fef3c7; color: #92400e; padding: 12px; }
+  footer { text-align: center; color: #94a3b8; font-size: .8rem; padding: 8px 0 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dasbor Stok Toko Demo</h1>
+    <span class="demo-label">DATA DEMO / FIKTIF</span>
+    <p class="sub">Pantau stok barang toko kelontong: mana yang aman, menipis, dan habis. Semua nama barang dan angka di sini contoh fiktif.</p>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="label">Jenis Barang</div><div class="value" id="statJenis">0</div></div>
+    <div class="card"><div class="label">Total Unit</div><div class="value" id="statUnit">0</div></div>
+    <div class="card"><div class="label">Nilai Stok</div><div class="value" id="statNilai">Rp0</div></div>
+    <div class="card warn"><div class="label">Perlu Restock</div><div class="value" id="statRestock">0</div></div>
+  </div>
+
+  <section>
+    <h2>Nilai Stok per Kategori</h2>
+    <div id="grafik"></div>
+  </section>
+
+  <section>
+    <h2>Daftar Barang</h2>
+    <div class="controls">
+      <input type="search" id="cari" placeholder="Cari nama barang...">
+    </div>
+    <div class="controls" id="filterBar">
+      <button class="filter active" data-filter="semua">Semua</button>
+      <button class="filter" data-filter="aman">Aman</button>
+      <button class="filter" data-filter="menipis">Menipis</button>
+      <button class="filter" data-filter="habis">Habis</button>
+    </div>
+    <div id="daftar"></div>
+  </section>
+
+  <section>
+    <h2>Tambah Barang</h2>
+    <form id="formTambah">
+      <div class="grid">
+        <label>Nama barang<input id="fNama" type="text" placeholder="Contoh: Gula Aren"></label>
+        <label>Kategori
+          <select id="fKategori">
+            <option>Sembako</option><option>Makanan</option><option>Minuman</option>
+            <option>Perawatan</option><option>Lainnya</option>
+          </select>
+        </label>
+        <label>Stok awal<input id="fStok" type="number" min="0" step="1" value="0"></label>
+        <label>Stok minimum<input id="fMin" type="number" min="0" step="1" value="1"></label>
+        <label>Harga satuan (Rp)<input id="fHarga" type="number" min="0" step="1" placeholder="10000"></label>
+        <label>Satuan<input id="fSatuan" type="text" placeholder="pcs"></label>
+      </div>
+      <div class="error" id="formError"></div>
+      <button type="submit" class="btn-primary">Tambah Barang</button>
+    </form>
+  </section>
+
+  <button class="btn-reset" id="btnReset">Kembalikan Data Demo</button>
+  <footer>Data tersimpan di perangkat ini saja (localStorage), tidak terkirim ke mana pun.</footer>
+</div>
+
+<script>
+"use strict";
+const KUNCI_SIMPAN = "dasborStokTokoDemoV1";
+const KATEGORI = ["Sembako", "Makanan", "Minuman", "Perawatan", "Lainnya"];
+
+function dataDemo() {
+  return [
+    { id: 1, nama: "Beras 5 kg", kategori: "Sembako", stok: 12, min: 5, harga: 68000, satuan: "karung" },
+    { id: 2, nama: "Minyak Goreng 1 L", kategori: "Sembako", stok: 4, min: 6, harga: 18000, satuan: "botol" },
+    { id: 3, nama: "Gula Pasir 1 kg", kategori: "Sembako", stok: 0, min: 5, harga: 17000, satuan: "bungkus" },
+    { id: 4, nama: "Telur Ayam", kategori: "Sembako", stok: 18, min: 8, harga: 28000, satuan: "kg" },
+    { id: 5, nama: "Mie Instan", kategori: "Makanan", stok: 48, min: 24, harga: 3500, satuan: "bungkus" },
+    { id: 6, nama: "Kopi Bubuk 200 g", kategori: "Minuman", stok: 7, min: 5, harga: 22000, satuan: "bungkus" },
+    { id: 7, nama: "Teh Celup Isi 25", kategori: "Minuman", stok: 15, min: 6, harga: 9000, satuan: "kotak" },
+    { id: 8, nama: "Sabun Mandi", kategori: "Perawatan", stok: 3, min: 10, harga: 5000, satuan: "batang" },
+    { id: 9, nama: "Sampo Sachet", kategori: "Perawatan", stok: 40, min: 20, harga: 1000, satuan: "sachet" }
+  ];
+}
+
+function statusBarang(b) {
+  if (b.stok <= 0) return "habis";
+  if (b.stok <= b.min) return "menipis";
+  return "aman";
+}
+function labelStatus(s) {
+  return s === "habis" ? "Habis" : s === "menipis" ? "Menipis" : "Aman";
+}
+function nilaiBarang(b) { return b.stok * b.harga; }
+
+function ringkasan(items) {
+  let unit = 0, nilai = 0, restock = 0;
+  for (const b of items) {
+    unit += b.stok;
+    nilai += nilaiBarang(b);
+    if (statusBarang(b) !== "aman") restock += 1;
+  }
+  return { jenis: items.length, unit, nilai, restock };
+}
+
+function nilaiPerKategori(items) {
+  const hasil = {};
+  for (const k of KATEGORI) hasil[k] = 0;
+  for (const b of items) {
+    if (!(b.kategori in hasil)) hasil[b.kategori] = 0;
+    hasil[b.kategori] += nilaiBarang(b);
+  }
+  return hasil;
+}
+
+function saring(items, filter, kata) {
+  const k = String(kata || "").trim().toLowerCase();
+  return items.filter(function (b) {
+    if (filter && filter !== "semua" && statusBarang(b) !== filter) return false;
+    if (k && b.nama.toLowerCase().indexOf(k) === -1) return false;
+    return true;
+  });
+}
+
+function ubahStok(items, id, delta) {
+  const b = items.find(function (x) { return x.id === id; });
+  if (!b) return false;
+  const baru = b.stok + delta;
+  if (baru < 0) return false;
+  b.stok = baru;
+  return true;
+}
+
+function hapusBarang(items, id) {
+  const i = items.findIndex(function (x) { return x.id === id; });
+  if (i === -1) return false;
+  items.splice(i, 1);
+  return true;
+}
+
+function validasiBarang(input) {
+  const nama = String(input.nama || "").trim();
+  if (!nama) return { ok: false, pesan: "Nama barang tidak boleh kosong." };
+  if (KATEGORI.indexOf(input.kategori) === -1) return { ok: false, pesan: "Kategori tidak dikenal." };
+  const stok = Number(input.stok), min = Number(input.min), harga = Number(input.harga);
+  if (!Number.isFinite(stok) || stok < 0 || Math.floor(stok) !== stok) return { ok: false, pesan: "Stok awal harus bilangan bulat 0 atau lebih." };
+  if (!Number.isFinite(min) || min < 0 || Math.floor(min) !== min) return { ok: false, pesan: "Stok minimum harus bilangan bulat 0 atau lebih." };
+  if (!Number.isFinite(harga) || harga <= 0) return { ok: false, pesan: "Harga satuan harus lebih dari 0." };
+  const satuan = String(input.satuan || "").trim() || "pcs";
+  return { ok: true, barang: { nama, kategori: input.kategori, stok, min, harga, satuan } };
+}
+
+function tambahBarang(items, input) {
+  const v = validasiBarang(input);
+  if (!v.ok) return v;
+  const idBaru = items.reduce(function (m, b) { return Math.max(m, b.id); }, 0) + 1;
+  const barang = Object.assign({ id: idBaru }, v.barang);
+  items.push(barang);
+  return { ok: true, barang };
+}
+
+function formatRupiah(n) {
+  return "Rp" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function formatAngka(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function validasiData(data) {
+  if (!Array.isArray(data)) return false;
+  return data.every(function (b) {
+    return b && typeof b.id === "number" && typeof b.nama === "string" && b.nama.length > 0 &&
+      typeof b.kategori === "string" && Number.isFinite(b.stok) && b.stok >= 0 &&
+      Number.isFinite(b.min) && b.min >= 0 && Number.isFinite(b.harga) && b.harga > 0 &&
+      typeof b.satuan === "string";
+  });
+}
+
+function muatData(storage) {
+  try {
+    const mentah = storage.getItem(KUNCI_SIMPAN);
+    if (!mentah) return dataDemo();
+    const data = JSON.parse(mentah);
+    return validasiData(data) ? data : dataDemo();
+  } catch (e) {
+    return dataDemo();
+  }
+}
+function simpanData(storage, items) {
+  try { storage.setItem(KUNCI_SIMPAN, JSON.stringify(items)); } catch (e) { /* abaikan */ }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+/* ===== Tampilan (hanya di browser) ===== */
+if (typeof document !== "undefined") {
+  let items = muatData(window.localStorage);
+  let filterAktif = "semua";
+
+  const el = function (id) { return document.getElementById(id); };
+
+  function render() {
+    const r = ringkasan(items);
+    el("statJenis").textContent = formatAngka(r.jenis);
+    el("statUnit").textContent = formatAngka(r.unit);
+    el("statNilai").textContent = formatRupiah(r.nilai);
+    el("statRestock").textContent = formatAngka(r.restock);
+
+    const perKat = nilaiPerKategori(items);
+    const maks = Math.max.apply(null, KATEGORI.map(function (k) { return perKat[k]; }).concat([1]));
+    el("grafik").innerHTML = KATEGORI.map(function (k) {
+      const persen = Math.round(perKat[k] / maks * 100);
+      return '<div class="bar-row"><span>' + k + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + persen + '%"></div></div>' +
+        '<span class="bar-val">' + formatRupiah(perKat[k]) + "</span></div>";
+    }).join("");
+
+    const tampil = saring(items, filterAktif, el("cari").value);
+    if (tampil.length === 0) {
+      el("daftar").innerHTML = '<div class="empty">Tidak ada barang yang cocok.</div>';
+    } else {
+      el("daftar").innerHTML = tampil.map(function (b) {
+        const s = statusBarang(b);
+        return '<div class="item">' +
+          '<div class="item-top"><div><div class="item-name">' + escapeHtml(b.nama) + '</div>' +
+          '<div class="item-cat">' + escapeHtml(b.kategori) + "</div></div>" +
+          '<span class="badge ' + s + '">' + labelStatus(s) + "</span></div>" +
+          '<div class="item-meta">' +
+          "<span>Stok: <strong>" + formatAngka(b.stok) + " " + escapeHtml(b.satuan) + "</strong></span>" +
+          "<span>Minimum: " + formatAngka(b.min) + "</span>" +
+          "<span>Harga: " + formatRupiah(b.harga) + "</span>" +
+          "<span>Nilai: " + formatRupiah(nilaiBarang(b)) + "</span></div>" +
+          '<div class="item-actions">' +
+          '<button class="btn-minus" data-aksi="kurang" data-id="' + b.id + '">-1</button>' +
+          '<button class="btn-plus" data-aksi="tambah" data-id="' + b.id + '">+1</button>' +
+          '<button class="btn-del" data-aksi="hapus" data-id="' + b.id + '">Hapus</button>' +
+          "</div></div>";
+      }).join("");
+    }
+    simpanData(window.localStorage, items);
+  }
+
+  el("daftar").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-aksi]");
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    if (btn.dataset.aksi === "tambah") ubahStok(items, id, 1);
+    else if (btn.dataset.aksi === "kurang") ubahStok(items, id, -1);
+    else if (btn.dataset.aksi === "hapus") {
+      const b = items.find(function (x) { return x.id === id; });
+      if (b && window.confirm('Hapus "' + b.nama + '" dari daftar?')) hapusBarang(items, id);
+    }
+    render();
+  });
+
+  el("filterBar").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-filter]");
+    if (!btn) return;
+    filterAktif = btn.dataset.filter;
+    document.querySelectorAll("#filterBar .filter").forEach(function (x) {
+      x.classList.toggle("active", x === btn);
+    });
+    render();
+  });
+
+  el("cari").addEventListener("input", render);
+
+  el("formTambah").addEventListener("submit", function (e) {
+    e.preventDefault();
+    const hasil = tambahBarang(items, {
+      nama: el("fNama").value,
+      kategori: el("fKategori").value,
+      stok: el("fStok").value,
+      min: el("fMin").value,
+      harga: el("fHarga").value,
+      satuan: el("fSatuan").value
+    });
+    const kotakError = el("formError");
+    if (!hasil.ok) {
+      kotakError.textContent = hasil.pesan;
+      kotakError.style.display = "block";
+      return;
+    }
+    kotakError.style.display = "none";
+    e.target.reset();
+    el("fStok").value = 0;
+    el("fMin").value = 1;
+    render();
+  });
+
+  el("btnReset").addEventListener("click", function () {
+    if (window.confirm("Kembalikan semua data ke data demo awal?")) {
+      items = dataDemo();
+      render();
+    }
+  });
+
+  render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard Bahasa Inggris Harian</title>
+  <!-- Tailwind CSS untuk tata letak responsif dan modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter untuk keterbacaan optimal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Efek 3D Flip untuk Kartu Flashcard */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+
+    .preserve-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Sembunyikan scrollbar horizontal pada filter kategori namun tetap bisa digulir */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-800 selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Container Utama Satu Layar (Ramah HP) -->
+  <div class="w-full max-w-lg mx-auto px-4 py-4 sm:py-6 flex-1 flex flex-col">
+
+    <!-- Header & Label Status Data -->
+    <header class="mb-4">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-amber-100 text-amber-800 border border-amber-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          DATA DEMO / MATERI BELAJAR UMUM
+        </span>
+        <button id="btn-open-reset" type="button" class="text-xs font-semibold text-slate-500 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 px-2.5 py-1 rounded-lg transition shadow-xs cursor-pointer">
+          Reset Progres
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Flashcard Bahasa Inggris Harian
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Latih kosakata praktis & uji pemahamanmu setiap hari
+          </p>
+        </div>
+        <!-- Badge Skor Kuis Terbaik -->
+        <div class="shrink-0 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl text-right">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-indigo-600">Skor Terbaik</div>
+          <div id="best-score-badge" class="text-sm sm:text-base font-extrabold text-indigo-900">0 / 10</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigasi Mode (Flashcard vs Kuis) -->
+    <nav class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-2xl mb-4" aria-label="Pilih Mode Belajar">
+      <button id="tab-flashcard" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="3" />
+          <path d="M3 10h18" />
+        </svg>
+        Mode Flashcard
+      </button>
+      <button id="tab-quiz" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M9 12l2 2 4-4" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+        Mode Kuis (10 Soal)
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- BAGIAN 1: MODE FLASHCARD                                  -->
+    <!-- ========================================================= -->
+    <main id="view-flashcard" class="flex-1 flex flex-col">
+
+      <!-- Filter Kategori (Horizontal Scrollable di HP) -->
+      <div class="mb-3">
+        <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter Kategori Kosakata">
+          <!-- Tombol kategori dirender via JS -->
+        </div>
+      </div>
+
+      <!-- Bilah Progres Hafalan -->
+      <section class="bg-white border border-slate-200/90 rounded-2xl p-3.5 mb-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+          <span class="text-slate-600">Progres Hafalan (<span id="progress-category-label" class="text-slate-900">Semua</span>)</span>
+          <span class="text-emerald-700 font-bold"><span id="mastered-count">0</span> / <span id="total-filtered-count">48</span> Kata (<span id="mastered-percent">0%</span>)</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar-fill" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </section>
+
+      <!-- Area Kartu Flashcard Interaktif -->
+      <section class="flex-1 flex flex-col justify-center mb-4">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-2 px-1">
+          <span>Kartu <strong id="card-position" class="text-slate-800">1</strong> dari <strong id="card-total" class="text-slate-800">48</strong></span>
+          <span id="card-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">
+            Belum Hafal
+          </span>
+        </div>
+
+        <!-- Kartu 3D -->
+        <div id="flashcard-container" class="perspective-1000 w-full h-64 sm:h-72 cursor-pointer select-none" role="button" tabindex="0" aria-label="Klik kartu untuk membalik arti dan contoh kalimat">
+          <div id="flashcard-inner" class="preserve-3d relative w-full h-full">
+
+            <!-- SISI DEPAN KARTU (Kata Bahasa Inggris) -->
+            <div class="backface-hidden absolute inset-0 bg-white border-2 border-slate-200 hover:border-indigo-300 rounded-3xl p-6 shadow-sm flex flex-col justify-between transition-colors">
+              <div class="flex items-center justify-between">
+                <span id="card-category-front" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">
+                  Sehari-hari
+                </span>
+                <span class="text-xs text-slate-400 font-medium flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Ketuk untuk balik
+                </span>
+              </div>
+
+              <div class="text-center my-auto px-2">
+                <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-1">Bahasa Inggris</p>
+                <h2 id="card-word" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight break-words">
+                  Schedule
+                </h2>
+                <p id="card-phonetic" class="text-sm text-slate-500 font-medium mt-1.5">
+                  /ˈskedʒ.uːl/
+                </p>
+              </div>
+
+              <div class="text-center">
+                <span class="inline-block text-xs font-semibold text-indigo-600 bg-indigo-50/70 px-3 py-1 rounded-full">
+                  Lihat Arti & Contoh Kalimat
+                </span>
+              </div>
+            </div>
+
+            <!-- SISI BELAKANG KARTU (Arti Indonesia + Contoh Kalimat) -->
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-indigo-950 text-white border-2 border-indigo-800 rounded-3xl p-5 sm:p-6 shadow-md flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="card-category-back" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-800/80 text-indigo-200">
+                  Sehari-hari
+                </span>
+                <span class="text-xs text-indigo-300 font-medium flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Ketuk untuk kembali
+                </span>
+              </div>
+
+              <div class="my-auto space-y-3">
+                <div>
+                  <p class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">Arti Bahasa Indonesia</p>
+                  <h3 id="card-meaning" class="text-2xl sm:text-3xl font-extrabold text-white leading-snug">
+                    Jadwal / Agenda
+                  </h3>
+                </div>
+
+                <div class="bg-indigo-900/70 border border-indigo-800/80 rounded-2xl p-3">
+                  <p class="text-[10px] uppercase tracking-wider text-indigo-300 font-semibold mb-1">Contoh Kalimat</p>
+                  <p id="card-example-en" class="text-sm sm:text-base font-semibold text-amber-200 leading-snug">
+                    "Let me check my schedule for tomorrow."
+                  </p>
+                  <p id="card-example-id" class="text-xs sm:text-sm text-indigo-200 mt-1 italic">
+                    "Biarkan saya memeriksa jadwal saya untuk besok."
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-center">
+                <span class="text-[11px] text-indigo-300">Tandai status hafalanmu di tombol bawah</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- Kontrol Status Hafalan & Navigasi Kartu -->
+      <section class="space-y-2.5">
+        <!-- Tombol Status Hafal -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-mark-unmastered" type="button" class="py-3 px-3 rounded-2xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 cursor-pointer bg-white border-amber-300 text-amber-800 hover:bg-amber-50 active:scale-[0.99]">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4m0 4h.01" />
+            </svg>
+            Belum Hafal
+          </button>
+
+          <button id="btn-mark-mastered" type="button" class="py-3 px-3 rounded-2xl font-bold text-sm border-2 transition flex items-center justify-center gap-1.5 cursor-pointer bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700 shadow-xs active:scale-[0.99]">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+            Sudah Hafal
+          </button>
+        </div>
+
+        <!-- Tombol Navigasi Sebelumnya / Acak / Berikutnya -->
+        <div class="grid grid-cols-12 gap-2">
+          <button id="btn-prev" type="button" class="col-span-5 py-3 px-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-sm transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path d="M15 19l-7-7 7-7" />
+            </svg>
+            Sebelumnya
+          </button>
+
+          <button id="btn-shuffle" type="button" title="Acak Urutan Kartu" class="col-span-2 py-3 rounded-2xl bg-white hover:bg-indigo-50 border border-slate-300 text-slate-700 hover:text-indigo-700 font-bold text-sm transition flex items-center justify-center cursor-pointer active:scale-[0.99]" aria-label="Acak Urutan Kartu">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+            </svg>
+          </button>
+
+          <button id="btn-next" type="button" class="col-span-5 py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-[0.99]">
+            Berikutnya
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- BAGIAN 2: MODE KUIS PILIHAN GANDA (10 SOAL ACAK)          -->
+    <!-- ========================================================= -->
+    <section id="view-quiz" class="hidden flex-1 flex flex-col">
+
+      <!-- Layar Pertanyaan Kuis -->
+      <div id="quiz-active-screen" class="flex-1 flex flex-col justify-between">
+        <div>
+          <!-- Info Progres & Skor Kuis Saat Ini -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 mb-4 shadow-xs">
+            <div class="flex items-center justify-between text-xs font-bold mb-2">
+              <span class="text-slate-600">Soal <span id="quiz-q-number" class="text-indigo-700">1</span> dari 10</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Skor Sementara: <span id="quiz-current-score">0</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+          </div>
+
+          <!-- Kartu Soal -->
+          <div class="bg-white border-2 border-slate-200 rounded-3xl p-5 mb-4 text-center shadow-xs">
+            <span id="quiz-category-badge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-2">
+              Kategori
+            </span>
+            <p class="text-xs text-slate-500 font-medium">Pilih arti Bahasa Indonesia yang paling tepat untuk kata:</p>
+            <h2 id="quiz-word" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              Delivery
+            </h2>
+            <p id="quiz-phonetic" class="text-xs text-slate-400 font-medium mt-0.5">/dɪˈlɪv.ər.i/</p>
+          </div>
+
+          <!-- 4 Opsi Pilihan Ganda -->
+          <div id="quiz-options" class="space-y-2.5 mb-4">
+            <!-- Opsi dirender melalui JS -->
+          </div>
+
+          <!-- Kotak Penjelasan Jawaban (Muncul setelah menjawab) -->
+          <div id="quiz-feedback-box" class="hidden rounded-2xl p-4 border mb-4 transition-all">
+            <div class="flex items-start gap-2.5">
+              <div id="quiz-feedback-icon" class="mt-0.5 shrink-0"></div>
+              <div class="text-xs sm:text-sm">
+                <p id="quiz-feedback-title" class="font-extrabold mb-1">Jawaban Benar!</p>
+                <p id="quiz-feedback-explanation" class="leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Lanjut Soal Berikutnya -->
+        <div>
+          <button id="btn-quiz-next" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed">
+            <span id="btn-quiz-next-text">Pilih Jawaban Terlebih Dahulu</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layar Hasil Akhir Kuis -->
+      <div id="quiz-result-screen" class="hidden flex-1 flex flex-col justify-center">
+        <div class="bg-white border-2 border-slate-200 rounded-3xl p-6 text-center shadow-sm">
+          <div id="result-badge-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M12 15l-2 5l2-1l2 1l-2-5z" />
+              <circle cx="12" cy="9" r="6" />
+            </svg>
+          </div>
+
+          <span id="new-record-pill" class="hidden inline-block mb-2 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
+            REKOR SKOR TERBAIK BARU!
+          </span>
+
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Hasil Kuis Selesai</h2>
+          <p id="result-message" class="text-xs sm:text-sm text-slate-500 mt-1">
+            Terus berlatih agar kosakatamu semakin kuat!
+          </p>
+
+          <div class="my-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 grid grid-cols-2 divide-x divide-slate-200">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Skor Kuis Ini</div>
+              <div id="result-final-score" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-0.5">8 / 10</div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Skor Terbaik</div>
+              <div id="result-best-score" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-0.5">8 / 10</div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Jawaban Kuis -->
+          <div class="text-left mb-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Ringkasan Jawaban:</h3>
+            <div id="result-review-list" class="max-h-44 overflow-y-auto space-y-1.5 pr-1 text-xs">
+              <!-- Daftar ringkasan benar/salah -->
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="btn-restart-quiz" type="button" class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition cursor-pointer shadow-xs">
+              Ulangi Kuis Baru
+            </button>
+            <button id="btn-back-to-flashcard" type="button" class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition cursor-pointer">
+              Kembali ke Flashcard
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Footer Ringkas -->
+    <footer class="mt-4 pt-2 text-center text-[11px] text-slate-400">
+      Progres hafalan & skor terbaik tersimpan otomatis di perangkat ini.
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL KONFIRMASI RESET PROGRES (PENGGANTI CONFIRM/ALERT)  -->
+  <!-- ========================================================= -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </div>
+      <h3 id="modal-reset-title" class="text-lg font-extrabold text-slate-900">Kembalikan Data Demo?</h3>
+      <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Tindakan ini akan mengatur ulang semua status hafalan kartu menjadi <strong>Belum Hafal</strong> dan mengembalikan <strong>Skor Kuis Terbaik</strong> ke 0.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button id="btn-cancel-reset" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+          Batal
+        </button>
+        <button id="btn-confirm-reset" type="button" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition cursor-pointer">
+          Ya, Reset Semua
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Non-Intrusif -->
+  <div id="toast-notification" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-text" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg">
+      Status tersimpan
+    </div>
+  </div>
+
+  <script>
+    /**
+     * BANK DATA KOSAKATA (52 Kata Bahasa Inggris Umum)
+     * Terbagi ke dalam 4 Kategori:
+     * 1. Sehari-hari (13 kata)
+     * 2. Kerja & Kurir (13 kata)
+     * 3. Makanan (13 kata)
+     * 4. Perjalanan (13 kata)
+     */
+    const VOCABULARY_BANK = [
+      // --- KATEGORI 1: SEHARI-HARI (13 Kata) ---
+      {
+        id: 1,
+        category: "Sehari-hari",
+        word: "Schedule",
+        phonetic: "/ˈskedʒ.uːl/",
+        meaning: "Jadwal / Agenda",
+        exampleEn: "Let me check my schedule for tomorrow.",
+        exampleId: "Biarkan saya memeriksa jadwal saya untuk besok."
+      },
+      {
+        id: 2,
+        category: "Sehari-hari",
+        word: "Borrow",
+        phonetic: "/ˈbɒr.əʊ/",
+        meaning: "Meminjam",
+        exampleEn: "May I borrow your pen for a moment?",
+        exampleId: "Bolehkah saya meminjam pulpenmu sebentar?"
+      },
+      {
+        id: 3,
+        category: "Sehari-hari",
+        word: "Remind",
+        phonetic: "/rɪˈmaɪnd/",
+        meaning: "Mengingatkan",
+        exampleEn: "Please remind me to pay the electricity bill.",
+        exampleId: "Tolong ingatkan saya untuk membayar tagihan listrik."
+      },
+      {
+        id: 4,
+        category: "Sehari-hari",
+        word: "Crowded",
+        phonetic: "/ˈkraʊ.dɪd/",
+        meaning: "Ramai / Penuh sesak",
+        exampleEn: "The market is very crowded on Sunday mornings.",
+        exampleId: "Pasar sangat ramai pada Minggu pagi."
+      },
+      {
+        id: 5,
+        category: "Sehari-hari",
+        word: "Convenient",
+        phonetic: "/kənˈviː.ni.ənt/",
+        meaning: "Nyaman / Praktis / Mudah dijangkau",
+        exampleEn: "This shop is in a very convenient location.",
+        exampleId: "Toko ini berada di lokasi yang sangat strategis dan praktis."
+      },
+      {
+        id: 6,
+        category: "Sehari-hari",
+        word: "Neighbor",
+        phonetic: "/ˈneɪ.bər/",
+        meaning: "Tetangga",
+        exampleEn: "Our new neighbor is very friendly and helpful.",
+        exampleId: "Tetangga baru kami sangat ramah dan suka membantu."
+      },
+      {
+        id: 7,
+        category: "Sehari-hari",
+        word: "Repair",
+        phonetic: "/rɪˈpeər/",
+        meaning: "Memperbaiki",
+        exampleEn: "I need to repair my broken phone screen.",
+        exampleId: "Saya perlu memperbaiki layar ponsel saya yang rusak."
+      },
+      {
+        id: 8,
+        category: "Sehari-hari",
+        word: "Receipt",
+        phonetic: "/rɪˈsiːt/",
+        meaning: "Struk / Tanda terima pembayaran",
+        exampleEn: "Keep your receipt in case you want to exchange the item.",
+        exampleId: "Simpan struk belanja Anda jika ingin menukar barang."
+      },
+      {
+        id: 9,
+        category: "Sehari-hari",
+        word: "Habit",
+        phonetic: "/ˈhæb.ɪt/",
+        meaning: "Kebiasaan",
+        exampleEn: "Reading before sleep is a good daily habit.",
+        exampleId: "Membaca sebelum tidur adalah kebiasaan harian yang baik."
+      },
+      {
+        id: 10,
+        category: "Sehari-hari",
+        word: "Available",
+        phonetic: "/əˈveɪ.lə.bəl/",
+        meaning: "Tersedia / Ada waktu",
+        exampleEn: "Are you available for a quick call this afternoon?",
+        exampleId: "Apakah kamu ada waktu untuk telepon sebentar sore ini?"
+      },
+      {
+        id: 11,
+        category: "Sehari-hari",
+        word: "Decision",
+        phonetic: "/dɪˈsɪʒ.ən/",
+        meaning: "Keputusan",
+        exampleEn: "Take your time before making a big decision.",
+        exampleId: "Pikirkan baik-baik sebelum mengambil keputusan besar."
+      },
+      {
+        id: 12,
+        category: "Sehari-hari",
+        word: "Apologize",
+        phonetic: "/əˈpɒl.ə.dʒaɪz/",
+        meaning: "Meminta maaf",
+        exampleEn: "I apologize for arriving ten minutes late.",
+        exampleId: "Saya meminta maaf karena datang terlambat sepuluh menit."
+      },
+      {
+        id: 13,
+        category: "Sehari-hari",
+        word: "Weather",
+        phonetic: "/ˈweð.ər/",
+        meaning: "Cuaca",
+        exampleEn: "Check the weather forecast before leaving the house.",
+        exampleId: "Periksa prakiraan cuaca sebelum meninggalkan rumah."
+      },
+
+      // --- KATEGORI 2: KERJA & KURIR (13 Kata) ---
+      {
+        id: 14,
+        category: "Kerja & Kurir",
+        word: "Parcel",
+        phonetic: "/ˈpɑː.səl/",
+        meaning: "Paket / Kiriman barang",
+        exampleEn: "There is a parcel waiting for you at the front desk.",
+        exampleId: "Ada paket yang menunggu Anda di meja depan."
+      },
+      {
+        id: 15,
+        category: "Kerja & Kurir",
+        word: "Fragile",
+        phonetic: "/ˈfrædʒ.aɪl/",
+        meaning: "Mudah pecah / Rapuh",
+        exampleEn: "Please handle this box carefully because it is fragile.",
+        exampleId: "Harap tangani kotak ini dengan hati-hati karena mudah pecah."
+      },
+      {
+        id: 16,
+        category: "Kerja & Kurir",
+        word: "Recipient",
+        phonetic: "/rɪˈsɪp.i.ənt/",
+        meaning: "Penerima (paket/surat)",
+        exampleEn: "The courier called the recipient to confirm the address.",
+        exampleId: "Kurir menelepon penerima untuk memastikan alamat."
+      },
+      {
+        id: 17,
+        category: "Kerja & Kurir",
+        word: "Deadline",
+        phonetic: "/ˈded.laɪn/",
+        meaning: "Batas waktu pengumpulan",
+        exampleEn: "We must finish this report before the Friday deadline.",
+        exampleId: "Kita harus menyelesaikan laporan ini sebelum batas waktu hari Jumat."
+      },
+      {
+        id: 18,
+        category: "Kerja & Kurir",
+        word: "Tracking Number",
+        phonetic: "/ˈtræk.ɪŋ ˌnʌm.bər/",
+        meaning: "Nomor resi pelacakan",
+        exampleEn: "You can check your delivery status using the tracking number.",
+        exampleId: "Anda bisa mengecek status pengiriman memakai nomor resi."
+      },
+      {
+        id: 19,
+        category: "Kerja & Kurir",
+        word: "Signature",
+        phonetic: "/ˈsɪɡ.nə.tʃər/",
+        meaning: "Tanda tangan",
+        exampleEn: "We need your signature to complete the delivery.",
+        exampleId: "Kami memerlukan tanda tangan Anda untuk menyelesaikan pengiriman."
+      },
+      {
+        id: 20,
+        category: "Kerja & Kurir",
+        word: "Warehouse",
+        phonetic: "/ˈweə.haʊs/",
+        meaning: "Gudang penyimpanan",
+        exampleEn: "All goods are sorted at the main warehouse first.",
+        exampleId: "Semua barang disortir di gudang utama terlebih dahulu."
+      },
+      {
+        id: 21,
+        category: "Kerja & Kurir",
+        word: "Shift",
+        phonetic: "/ʃɪft/",
+        meaning: "Giliran jam kerja",
+        exampleEn: "My morning shift starts at eight o'clock.",
+        exampleId: "Jam kerja pagi saya dimulai pukul delapan tepat."
+      },
+      {
+        id: 22,
+        category: "Kerja & Kurir",
+        word: "Colleague",
+        phonetic: "/ˈkɒl.iːɡ/",
+        meaning: "Rekan kerja",
+        exampleEn: "She discussed the new project with her colleague.",
+        exampleId: "Dia mendiskusikan proyek baru bersama rekan kerjanya."
+      },
+      {
+        id: 23,
+        category: "Kerja & Kurir",
+        word: "Dispatch",
+        phonetic: "/dɪˈspætʃ/",
+        meaning: "Mengirimkan / Memberangkatkan",
+        exampleEn: "Your order will be dispatched within twenty-four hours.",
+        exampleId: "Pesanan Anda akan dikirimkan dalam waktu dua puluh empat jam."
+      },
+      {
+        id: 24,
+        category: "Kerja & Kurir",
+        word: "Landmark",
+        phonetic: "/ˈlænd.mɑːk/",
+        meaning: "Patokan lokasi / Penanda tempat",
+        exampleEn: "Is there any clear landmark near your house?",
+        exampleId: "Apakah ada patokan lokasi yang jelas di dekat rumah Anda?"
+      },
+      {
+        id: 25,
+        category: "Kerja & Kurir",
+        word: "Invoice",
+        phonetic: "/ˈɪn.vɔɪs/",
+        meaning: "Faktur / Tagihan resmi",
+        exampleEn: "Please send the invoice to our finance team.",
+        exampleId: "Silakan kirim faktur tagihan ke tim keuangan kami."
+      },
+      {
+        id: 26,
+        category: "Kerja & Kurir",
+        word: "Confirm",
+        phonetic: "/kənˈfɜːm/",
+        meaning: "Memastikan / Mengonfirmasi",
+        exampleEn: "Please confirm once you have received the document.",
+        exampleId: "Mohon konfirmasi setelah Anda menerima dokumen tersebut."
+      },
+
+      // --- KATEGORI 3: MAKANAN (13 Kata) ---
+      {
+        id: 27,
+        category: "Makanan",
+        word: "Ingredient",
+        phonetic: "/ɪnˈɡriː.di.ənt/",
+        meaning: "Bahan masakan",
+        exampleEn: "Fresh ingredients make the soup taste much better.",
+        exampleId: "Bahan masakan yang segar membuat sup terasa jauh lebih enak."
+      },
+      {
+        id: 28,
+        category: "Makanan",
+        word: "Spicy",
+        phonetic: "/ˈspaɪ.si/",
+        meaning: "Pedas / Berbumbu kuat",
+        exampleEn: "Do you prefer mild or spicy chili sauce?",
+        exampleId: "Apakah kamu lebih suka saus sambal yang tidak pedas atau pedas?"
+      },
+      {
+        id: 29,
+        category: "Makanan",
+        word: "Beverage",
+        phonetic: "/ˈbev.ər.ɪdʒ/",
+        meaning: "Minuman",
+        exampleEn: "Hot tea is my favorite beverage in the morning.",
+        exampleId: "Teh hangat adalah minuman favorit saya di pagi hari."
+      },
+      {
+        id: 30,
+        category: "Makanan",
+        word: "Appetite",
+        phonetic: "/ˈæp.ə.taɪt/",
+        meaning: "Selera makan / Nafsu makan",
+        exampleEn: "The smell of grilled chicken gave me a big appetite.",
+        exampleId: "Aroma ayam bakar membuat selera makan saya meningkat."
+      },
+      {
+        id: 31,
+        category: "Makanan",
+        word: "Takeaway",
+        phonetic: "/ˈteɪk.ə.weɪ/",
+        meaning: "Makanan dibungkus / Bawa pulang",
+        exampleEn: "Let's order takeaway food because it is raining.",
+        exampleId: "Ayo pesan makanan bungkus saja karena sedang hujan."
+      },
+      {
+        id: 32,
+        category: "Makanan",
+        word: "Crispy",
+        phonetic: "/ˈkrɪs.pi/",
+        meaning: "Renyah / Garing",
+        exampleEn: "These fried bananas are very crispy and sweet.",
+        exampleId: "Pisang goreng ini sangat renyah dan manis."
+      },
+      {
+        id: 33,
+        category: "Makanan",
+        word: "Portion",
+        phonetic: "/ˈpɔː.ʃən/",
+        meaning: "Porsi makanan",
+        exampleEn: "One portion of fried rice is enough for two people.",
+        exampleId: "Satu porsi nasi goreng ini cukup untuk dua orang."
+      },
+      {
+        id: 34,
+        category: "Makanan",
+        word: "Savory",
+        phonetic: "/ˈseɪ.vər.i/",
+        meaning: "Gurih / Sedap",
+        exampleEn: "I usually eat savory snacks rather than sweet cakes.",
+        exampleId: "Saya biasanya makan camilan gurih daripada kue manis."
+      },
+      {
+        id: 35,
+        category: "Makanan",
+        word: "Utensils",
+        phonetic: "/juːˈten.sɪlz/",
+        meaning: "Peralatan makan (sendok, garpu, dll.)",
+        exampleEn: "Don't forget to include plastic utensils in the bag.",
+        exampleId: "Jangan lupa sertakan peralatan makan plastik di dalam kantong."
+      },
+      {
+        id: 36,
+        category: "Makanan",
+        word: "Expired",
+        phonetic: "/ɪkˈspaɪəd/",
+        meaning: "Kedaluwarsa / Habis masa berlaku",
+        exampleEn: "Always check the label to make sure the milk is not expired.",
+        exampleId: "Selalu periksa label untuk memastikan susu belum kedaluwarsa."
+      },
+      {
+        id: 37,
+        category: "Makanan",
+        word: "Flavor",
+        phonetic: "/ˈfleɪ.vər/",
+        meaning: "Rasa / Cita rasa",
+        exampleEn: "Which ice cream flavor would you like to try?",
+        exampleId: "Rasa es krim mana yang ingin kamu coba?"
+      },
+      {
+        id: 38,
+        category: "Makanan",
+        word: "Leftovers",
+        phonetic: "/ˈleftˌəʊ.vəz/",
+        meaning: "Makanan sisa yang disimpan",
+        exampleEn: "We can heat up last night's leftovers for lunch.",
+        exampleId: "Kita bisa memanaskan makanan sisa semalam untuk makan siang."
+      },
+      {
+        id: 39,
+        category: "Makanan",
+        word: "Steamed",
+        phonetic: "/stiːmd/",
+        meaning: "Dikukus",
+        exampleEn: "Steamed vegetables are healthy and easy to digest.",
+        exampleId: "Sayuran kukus itu sehat dan mudah dicerna."
+      },
+
+      // --- KATEGORI 4: PERJALANAN (13 Kata) ---
+      {
+        id: 40,
+        category: "Perjalanan",
+        word: "Departure",
+        phonetic: "/dɪˈpɑː.tʃər/",
+        meaning: "Keberangkatan",
+        exampleEn: "Please arrive two hours before your flight departure.",
+        exampleId: "Harap tiba dua jam sebelum keberangkatan penerbangan Anda."
+      },
+      {
+        id: 41,
+        category: "Perjalanan",
+        word: "Destination",
+        phonetic: "/ˌdes.tɪˈneɪ.ʃən/",
+        meaning: "Tempat tujuan",
+        exampleEn: "We finally reached our destination after a long drive.",
+        exampleId: "Kami akhirnya tiba di tempat tujuan setelah perjalanan panjang."
+      },
+      {
+        id: 42,
+        category: "Perjalanan",
+        word: "Luggage",
+        phonetic: "/ˈlʌɡ.ɪdʒ/",
+        meaning: "Bagasi / Koper bawaan",
+        exampleEn: "Make sure your luggage is locked properly.",
+        exampleId: "Pastikan koper bawaan Anda terkunci dengan baik."
+      },
+      {
+        id: 43,
+        category: "Perjalanan",
+        word: "Intersection",
+        phonetic: "/ˈɪn.tə.sek.ʃən/",
+        meaning: "Persimpangan jalan / Perempatan",
+        exampleEn: "Turn left at the next traffic intersection.",
+        exampleId: "Belok kiri di persimpangan lampu lalu lintas berikutnya."
+      },
+      {
+        id: 44,
+        category: "Perjalanan",
+        word: "Shortcut",
+        phonetic: "/ˈʃɔːt.kʌt/",
+        meaning: "Jalan pintas",
+        exampleEn: "The driver took a shortcut to avoid the traffic jam.",
+        exampleId: "Pengemudi mengambil jalan pintas untuk menghindari kemacetan."
+      },
+      {
+        id: 45,
+        category: "Perjalanan",
+        word: "Passenger",
+        phonetic: "/ˈpæs.ən.dʒər/",
+        meaning: "Penumpang",
+        exampleEn: "Every passenger must wear a seatbelt during the trip.",
+        exampleId: "Setiap penumpang wajib mengenakan sabuk pengaman selama perjalanan."
+      },
+      {
+        id: 46,
+        category: "Perjalanan",
+        word: "Delayed",
+        phonetic: "/dɪˈleɪd/",
+        meaning: "Tertunda / Terlambat dari jadwal",
+        exampleEn: "The train was delayed due to heavy rain.",
+        exampleId: "Kereta api tertunda karena hujan deras."
+      },
+      {
+        id: 47,
+        category: "Perjalanan",
+        word: "Itinerary",
+        phonetic: "/aɪˈtɪn.ər.ər.i/",
+        meaning: "Rencana perjalanan",
+        exampleEn: "She planned a three-day itinerary for our vacation.",
+        exampleId: "Dia menyusun rencana perjalanan tiga hari untuk liburan kami."
+      },
+      {
+        id: 48,
+        category: "Perjalanan",
+        word: "Round-trip",
+        phonetic: "/ˌraʊndˈtrɪp/",
+        meaning: "Perjalanan pulang-pergi (PP)",
+        exampleEn: "Buying a round-trip ticket is usually cheaper.",
+        exampleId: "Membeli tiket pulang-pergi biasanya lebih murah."
+      },
+      {
+        id: 49,
+        category: "Perjalanan",
+        word: "Pedestrian",
+        phonetic: "/pəˈdes.tri.ən/",
+        meaning: "Pejalan kaki",
+        exampleEn: "Slow down near the pedestrian crossing.",
+        exampleId: "Pelankan kendaraan di dekat penyeberangan pejalan kaki."
+      },
+      {
+        id: 50,
+        category: "Perjalanan",
+        word: "Fuel",
+        phonetic: "/fjʊəl/",
+        meaning: "Bahan bakar (bensin/solar)",
+        exampleEn: "We need to stop at a station to refill the fuel.",
+        exampleId: "Kita perlu berhenti di SPBU untuk mengisi ulang bahan bakar."
+      },
+      {
+        id: 51,
+        category: "Perjalanan",
+        word: "Accommodation",
+        phonetic: "/əˌkɒm.əˈdeɪ.ʃən/",
+        meaning: "Penginapan / Tempat menginap",
+        exampleEn: "We booked affordable accommodation near the station.",
+        exampleId: "Kami memesan penginapan terjangkau di dekat stasiun."
+      },
+      {
+        id: 52,
+        category: "Perjalanan",
+        word: "Platform",
+        phonetic: "/ˈplæt.fɔːm/",
+        meaning: "Peron kereta / Jalur keberangkatan",
+        exampleEn: "The express train departs from platform three.",
+        exampleId: "Kereta ekspres berangkat dari peron tiga."
+      }
+    ];
+
+    // Kunci penyimpanan localStorage
+    const STORAGE_KEY_MASTERED = "fbh_mastered_ids_v1";
+    const STORAGE_KEY_BEST_SCORE = "fbh_best_quiz_score_v1";
+
+    // Daftar kategori tersedia
+    const CATEGORIES = ["Semua", "Sehari-hari", "Kerja & Kurir", "Makanan", "Perjalanan"];
+
+    // State Aplikasi
+    let state = {
+      activeTab: "flashcard", // 'flashcard' | 'quiz'
+      selectedCategory: "Semua",
+      filteredCards: [...VOCABULARY_BANK],
+      currentIndex: 0,
+      isFlipped: false,
+      masteredIds: new Set(),
+      bestScore: 0,
+
+      // State Mode Kuis
+      quizQuestions: [],
+      quizCurrentIndex: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      quizHistory: []
+    };
+
+    // Referensi Elemen DOM
+    const el = {
+      bestScoreBadge: document.getElementById("best-score-badge"),
+      tabFlashcard: document.getElementById("tab-flashcard"),
+      tabQuiz: document.getElementById("tab-quiz"),
+      viewFlashcard: document.getElementById("view-flashcard"),
+      viewQuiz: document.getElementById("view-quiz"),
+
+      // Elemen Flashcard
+      categoryFilters: document.getElementById("category-filters"),
+      progressCategoryLabel: document.getElementById("progress-category-label"),
+      masteredCount: document.getElementById("mastered-count"),
+      totalFilteredCount: document.getElementById("total-filtered-count"),
+      masteredPercent: document.getElementById("mastered-percent"),
+      progressBarFill: document.getElementById("progress-bar-fill"),
+
+      cardPosition: document.getElementById("card-position"),
+      cardTotal: document.getElementById("card-total"),
+      cardStatusPill: document.getElementById("card-status-pill"),
+      flashcardContainer: document.getElementById("flashcard-container"),
+      flashcardInner: document.getElementById("flashcard-inner"),
+      cardCategoryFront: document.getElementById("card-category-front"),
+      cardCategoryBack: document.getElementById("card-category-back"),
+      cardWord: document.getElementById("card-word"),
+      cardPhonetic: document.getElementById("card-phonetic"),
+      cardMeaning: document.getElementById("card-meaning"),
+      cardExampleEn: document.getElementById("card-example-en"),
+      cardExampleId: document.getElementById("card-example-id"),
+
+      btnMarkUnmastered: document.getElementById("btn-mark-unmastered"),
+      btnMarkMastered: document.getElementById("btn-mark-mastered"),
+      btnPrev: document.getElementById("btn-prev"),
+      btnShuffle: document.getElementById("btn-shuffle"),
+      btnNext: document.getElementById("btn-next"),
+
+      // Elemen Kuis
+      quizActiveScreen: document.getElementById("quiz-active-screen"),
+      quizResultScreen: document.getElementById("quiz-result-screen"),
+      quizQNumber: document.getElementById("quiz-q-number"),
+      quizCurrentScore: document.getElementById("quiz-current-score"),
+      quizProgressBar: document.getElementById("quiz-progress-bar"),
+      quizCategoryBadge: document.getElementById("quiz-category-badge"),
+      quizWord: document.getElementById("quiz-word"),
+      quizPhonetic: document.getElementById("quiz-phonetic"),
+      quizOptions: document.getElementById("quiz-options"),
+      quizFeedbackBox: document.getElementById("quiz-feedback-box"),
+      quizFeedbackIcon: document.getElementById("quiz-feedback-icon"),
+      quizFeedbackTitle: document.getElementById("quiz-feedback-title"),
+      quizFeedbackExplanation: document.getElementById("quiz-feedback-explanation"),
+      btnQuizNext: document.getElementById("btn-quiz-next"),
+      btnQuizNextText: document.getElementById("btn-quiz-next-text"),
+
+      // Elemen Hasil Kuis
+      newRecordPill: document.getElementById("new-record-pill"),
+      resultMessage: document.getElementById("result-message"),
+      resultFinalScore: document.getElementById("result-final-score"),
+      resultBestScore: document.getElementById("result-best-score"),
+      resultReviewList: document.getElementById("result-review-list"),
+      btnRestartQuiz: document.getElementById("btn-restart-quiz"),
+      btnBackToFlashcard: document.getElementById("btn-back-to-flashcard"),
+
+      // Modal & Toast
+      btnOpenReset: document.getElementById("btn-open-reset"),
+      resetModal: document.getElementById("reset-modal"),
+      btnCancelReset: document.getElementById("btn-cancel-reset"),
+      btnConfirmReset: document.getElementById("btn-confirm-reset"),
+      toastNotification: document.getElementById("toast-notification"),
+      toastText: document.getElementById("toast-text")
+    };
+
+    // =========================================================
+    // FUNGSI PENYIMPANAN LOCALSTORAGE
+    // =========================================================
+    function loadProgressFromStorage() {
+      try {
+        const savedMastered = localStorage.getItem(STORAGE_KEY_MASTERED);
+        if (savedMastered) {
+          const parsed = JSON.parse(savedMastered);
+          if (Array.isArray(parsed)) {
+            state.masteredIds = new Set(parsed);
+          }
+        }
+        const savedBest = localStorage.getItem(STORAGE_KEY_BEST_SCORE);
+        if (savedBest !== null) {
+          const scoreNum = parseInt(savedBest, 10);
+          if (!isNaN(scoreNum) && scoreNum >= 0 && scoreNum <= 10) {
+            state.bestScore = scoreNum;
+          }
+        }
+      } catch (e) {
+        // Fallback jika localStorage diblokir mode privat browser
+        state.masteredIds = new Set();
+        state.bestScore = 0;
+      }
+      updateBestScoreUI();
+    }
+
+    function saveMasteredToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MASTERED, JSON.stringify([...state.masteredIds]));
+      } catch (e) {
+        // Abaikan error kuota/akses storage
+      }
+    }
+
+    function saveBestScoreToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_BEST_SCORE, String(state.bestScore));
+      } catch (e) {
+        // Abaikan error kuota/akses storage
+      }
+      updateBestScoreUI();
+    }
+
+    function updateBestScoreUI() {
+      el.bestScoreBadge.textContent = `${state.bestScore} / 10`;
+    }
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(message) {
+      el.toastText.textContent = message;
+      el.toastNotification.classList.remove("opacity-0");
+      el.toastNotification.classList.add("opacity-100");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toastNotification.classList.remove("opacity-100");
+        el.toastNotification.classList.add("opacity-0");
+      }, 2000);
+    }
+
+    // =========================================================
+    // LOGIKA MODE FLASHCARD
+    // =========================================================
+    function renderCategoryFilters() {
+      el.categoryFilters.innerHTML = "";
+      CATEGORIES.forEach((cat) => {
+        const isSelected = state.selectedCategory === cat;
+        const count = cat === "Semua"
+          ? VOCABULARY_BANK.length
+          : VOCABULARY_BANK.filter(item => item.category === cat).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+        btn.className = isSelected
+          ? "shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs transition cursor-pointer"
+          : "shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer";
+        btn.textContent = `${cat} (${count})`;
+
+        btn.addEventListener("click", () => {
+          selectCategory(cat);
+        });
+
+        el.categoryFilters.appendChild(btn);
+      });
+    }
+
+    function selectCategory(category) {
+      state.selectedCategory = category;
+      if (category === "Semua") {
+        state.filteredCards = [...VOCABULARY_BANK];
+      } else {
+        state.filteredCards = VOCABULARY_BANK.filter(item => item.category === category);
+      }
+      state.currentIndex = 0;
+      state.isFlipped = false;
+      renderCategoryFilters();
+      updateFlashcardUI();
+    }
+
+    function updateProgressUI() {
+      const total = state.filteredCards.length;
+      const masteredInFilter = state.filteredCards.filter(c => state.masteredIds.has(c.id)).length;
+      const percent = total > 0 ? Math.round((masteredInFilter / total) * 100) : 0;
+
+      el.progressCategoryLabel.textContent = state.selectedCategory;
+      el.masteredCount.textContent = masteredInFilter;
+      el.totalFilteredCount.textContent = total;
+      el.masteredPercent.textContent = `${percent}%`;
+      el.progressBarFill.style.width = `${percent}%`;
+    }
+
+    function updateFlashcardUI() {
+      updateProgressUI();
+
+      const total = state.filteredCards.length;
+      const currentCard = state.filteredCards[state.currentIndex];
+      if (!currentCard) return;
+
+      // Posisi kartu
+      el.cardPosition.textContent = state.currentIndex + 1;
+      el.cardTotal.textContent = total;
+
+      // Status hafal kartu saat ini
+      const isMastered = state.masteredIds.has(currentCard.id);
+      if (isMastered) {
+        el.cardStatusPill.textContent = "Sudah Hafal";
+        el.cardStatusPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
+      } else {
+        el.cardStatusPill.textContent = "Belum Hafal";
+        el.cardStatusPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200";
+      }
+
+      // Isi Sisi Depan & Belakang
+      el.cardCategoryFront.textContent = currentCard.category;
+      el.cardCategoryBack.textContent = currentCard.category;
+      el.cardWord.textContent = currentCard.word;
+      el.cardPhonetic.textContent = currentCard.phonetic;
+      el.cardMeaning.textContent = currentCard.meaning;
+      el.cardExampleEn.textContent = `"${currentCard.exampleEn}"`;
+      el.cardExampleId.textContent = `"${currentCard.exampleId}"`;
+
+      // Status Flip
+      if (state.isFlipped) {
+        el.flashcardInner.classList.add("rotate-y-180");
+      } else {
+        el.flashcardInner.classList.remove("rotate-y-180");
+      }
+    }
+
+    function flipCard() {
+      state.isFlipped = !state.isFlipped;
+      if (state.isFlipped) {
+        el.flashcardInner.classList.add("rotate-y-180");
+      } else {
+        el.flashcardInner.classList.remove("rotate-y-180");
+      }
+    }
+
+    function goToNextCard() {
+      state.isFlipped = false;
+      state.currentIndex = (state.currentIndex + 1) % state.filteredCards.length;
+      updateFlashcardUI();
+    }
+
+    function goToPrevCard() {
+      state.isFlipped = false;
+      state.currentIndex = (state.currentIndex - 1 + state.filteredCards.length) % state.filteredCards.length;
+      updateFlashcardUI();
+    }
+
+    function shuffleFilteredCards() {
+      for (let i = state.filteredCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.filteredCards[i], state.filteredCards[j]] = [state.filteredCards[j], state.filteredCards[i]];
+      }
+      state.currentIndex = 0;
+      state.isFlipped = false;
+      updateFlashcardUI();
+      showToast("Urutan kartu diacak!");
+    }
+
+    function markCurrentCard(mastered) {
+      const currentCard = state.filteredCards[state.currentIndex];
+      if (!currentCard) return;
+
+      if (mastered) {
+        state.masteredIds.add(currentCard.id);
+        showToast(`"${currentCard.word}" ditandai Sudah Hafal`);
+      } else {
+        state.masteredIds.delete(currentCard.id);
+        showToast(`"${currentCard.word}" ditandai Belum Hafal`);
+      }
+      saveMasteredToStorage();
+      updateFlashcardUI();
+    }
+
+    // =========================================================
+    // LOGIKA MODE KUIS (10 SOAL ACAK PILIHAN GANDA)
+    // =========================================================
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startNewQuiz() {
+      // Ambil 10 kata acak dari seluruh bank kata
+      const selectedWords = shuffleArray(VOCABULARY_BANK).slice(0, 10);
+
+      state.quizQuestions = selectedWords.map((targetWord) => {
+        // Ambil 3 pengecoh (distractor) dari kata lain yang berbeda artinya
+        const distractors = shuffleArray(
+          VOCABULARY_BANK.filter(w => w.id !== targetWord.id)
+        ).slice(0, 3).map(w => w.meaning);
+
+        const options = shuffleArray([targetWord.meaning, ...distractors]);
+
+        return {
+          wordObj: targetWord,
+          options: options,
+          correctAnswer: targetWord.meaning
+        };
+      });
+
+      state.quizCurrentIndex = 0;
+      state.quizScore = 0;
+      state.quizAnswered = false;
+      state.quizHistory = [];
+
+      el.quizActiveScreen.classList.remove("hidden");
+      el.quizResultScreen.classList.add("hidden");
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const qIndex = state.quizCurrentIndex;
+      const qData = state.quizQuestions[qIndex];
+      state.quizAnswered = false;
+
+      // Update header kuis
+      el.quizQNumber.textContent = qIndex + 1;
+      el.quizCurrentScore.textContent = state.quizScore;
+      el.quizProgressBar.style.width = `${((qIndex + 1) / 10) * 100}%`;
+
+      // Update kartu soal
+      el.quizCategoryBadge.textContent = qData.wordObj.category;
+      el.quizWord.textContent = qData.wordObj.word;
+      el.quizPhonetic.textContent = qData.wordObj.phonetic;
+
+      // Sembunyikan kotak penjelasan & reset tombol lanjut
+      el.quizFeedbackBox.classList.add("hidden");
+      el.btnQuizNext.disabled = true;
+      el.btnQuizNext.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-slate-200 text-slate-400 cursor-not-allowed";
+      el.btnQuizNextText.textContent = "Pilih Jawaban Terlebih Dahulu";
+
+      // Render 4 pilihan ganda
+      el.quizOptions.innerHTML = "";
+      const optionLetters = ["A", "B", "C", "D"];
+
+      qData.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left p-3.5 rounded-2xl bg-white hover:bg-indigo-50/70 border-2 border-slate-200 hover:border-indigo-300 transition flex items-center gap-3 cursor-pointer active:scale-[0.99]";
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${optionLetters[idx]}</span>
+          <span class="text-sm font-semibold text-slate-800 leading-snug">${optText}</span>
+        `;
+
+        btn.addEventListener("click", () => handleQuizAnswer(optText, btn));
+        el.quizOptions.appendChild(btn);
+      });
+    }
+
+    function handleQuizAnswer(selectedOption, clickedButton) {
+      if (state.quizAnswered) return;
+      state.quizAnswered = true;
+
+      const qData = state.quizQuestions[state.quizCurrentIndex];
+      const isCorrect = selectedOption === qData.correctAnswer;
+
+      if (isCorrect) {
+        state.quizScore += 1;
+        el.quizCurrentScore.textContent = state.quizScore;
+      }
+
+      // Simpan ke riwayat kuis ini
+      state.quizHistory.push({
+        word: qData.wordObj.word,
+        correctAnswer: qData.correctAnswer,
+        userAnswer: selectedOption,
+        isCorrect: isCorrect
+      });
+
+      // Sorot tombol jawaban benar & salah
+      const allOptionButtons = el.quizOptions.querySelectorAll("button");
+      allOptionButtons.forEach((btn) => {
+        btn.disabled = true;
+        btn.classList.remove("cursor-pointer", "hover:bg-indigo-50/70", "hover:border-indigo-300");
+        const labelSpan = btn.querySelector("span:last-child");
+        const badgeSpan = btn.querySelector("span:first-child");
+        const textVal = labelSpan.textContent;
+
+        if (textVal === qData.correctAnswer) {
+          btn.className = "w-full text-left p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 transition flex items-center gap-3";
+          badgeSpan.className = "w-7 h-7 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0";
+          labelSpan.className = "text-sm font-bold text-emerald-950 leading-snug";
+        } else if (btn === clickedButton && !isCorrect) {
+          btn.className = "w-full text-left p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-500 transition flex items-center gap-3";
+          badgeSpan.className = "w-7 h-7 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0";
+          labelSpan.className = "text-sm font-bold text-rose-950 leading-snug";
+        } else {
+          btn.className = "w-full text-left p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 opacity-60 flex items-center gap-3";
+        }
+      });
+
+      // Tampilkan kotak penjelasan jawaban
+      el.quizFeedbackBox.classList.remove("hidden");
+      if (isCorrect) {
+        el.quizFeedbackBox.className = "rounded-2xl p-4 border border-emerald-200 bg-emerald-50/90 text-emerald-950 mb-4";
+        el.quizFeedbackIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>`;
+        el.quizFeedbackTitle.textContent = "Tepat Sekali!";
+      } else {
+        el.quizFeedbackBox.className = "rounded-2xl p-4 border border-rose-200 bg-rose-50/90 text-rose-950 mb-4";
+        el.quizFeedbackIcon.innerHTML = `<svg class="w-5 h-5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>`;
+        el.quizFeedbackTitle.textContent = `Kurang Tepat — Jawaban: ${qData.correctAnswer}`;
+      }
+
+      el.quizFeedbackExplanation.innerHTML = `
+        Kata <strong>"${qData.wordObj.word}"</strong> berarti <strong>${qData.correctAnswer}</strong>.<br/>
+        <span class="text-xs opacity-90 italic">Contoh: "${qData.wordObj.exampleEn}" (${qData.wordObj.exampleId})</span>
+      `;
+
+      // Aktifkan tombol soal berikutnya / lihat hasil
+      el.btnQuizNext.disabled = false;
+      el.btnQuizNext.className = "w-full py-3.5 px-4 rounded-2xl font-bold text-sm transition flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer active:scale-[0.99]";
+      el.btnQuizNextText.textContent = state.quizCurrentIndex < 9 ? "Soal Berikutnya" : "Lihat Hasil Akhir";
+    }
+
+    function nextQuizStep() {
+      if (!state.quizAnswered) return;
+      if (state.quizCurrentIndex < 9) {
+        state.quizCurrentIndex += 1;
+        renderQuizQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      el.quizActiveScreen.classList.add("hidden");
+      el.quizResultScreen.classList.remove("hidden");
+
+      const finalScore = state.quizScore;
+      let isNewRecord = false;
+
+      if (finalScore > state.bestScore) {
+        state.bestScore = finalScore;
+        saveBestScoreToStorage();
+        isNewRecord = true;
+      }
+
+      if (isNewRecord) {
+        el.newRecordPill.classList.remove("hidden");
+      } else {
+        el.newRecordPill.classList.add("hidden");
+      }
+
+      el.resultFinalScore.textContent = `${finalScore} / 10`;
+      el.resultBestScore.textContent = `${state.bestScore} / 10`;
+
+      if (finalScore === 10) {
+        el.resultMessage.textContent = "Luar biasa! Kamu menjawab semua soal dengan sempurna.";
+      } else if (finalScore >= 7) {
+        el.resultMessage.textContent = "Bagus sekali! Penguasaan kosakata harianmu sudah sangat kuat.";
+      } else if (finalScore >= 4) {
+        el.resultMessage.textContent = "Cukup baik! Ulangi beberapa kartu di mode Flashcard untuk hasil lebih tinggi.";
+      } else {
+        el.resultMessage.textContent = "Jangan menyerah! Pelajari dulu arti dan contoh kalimat di mode Flashcard.";
+      }
+
+      // Render ringkasan 10 jawaban
+      el.resultReviewList.innerHTML = "";
+      state.quizHistory.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = item.isCorrect
+          ? "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80"
+          : "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50/80 border border-rose-200/80";
+
+        row.innerHTML = `
+          <div class="truncate">
+            <span class="font-bold text-slate-800">${index + 1}. ${item.word}</span>
+            <span class="text-slate-600"> — ${item.correctAnswer}</span>
+          </div>
+          <span class="shrink-0 font-bold ${item.isCorrect ? "text-emerald-700" : "text-rose-700"}">
+            ${item.isCorrect ? "Benar" : "Salah"}
+          </span>
+        `;
+        el.resultReviewList.appendChild(row);
+      });
+    }
+
+    // =========================================================
+    // PERPINDAHAN TAB & EVENT LISTENER
+    // =========================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      if (tabName === "flashcard") {
+        el.tabFlashcard.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer flex items-center justify-center gap-2";
+        el.tabQuiz.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center justify-center gap-2";
+        el.viewFlashcard.classList.remove("hidden");
+        el.viewQuiz.classList.add("hidden");
+        updateFlashcardUI();
+      } else {
+        el.tabQuiz.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all bg-white text-indigo-700 shadow-xs cursor-pointer flex items-center justify-center gap-2";
+        el.tabFlashcard.className = "py-2.5 px-3 rounded-xl text-sm font-bold transition-all text-slate-600 hover:text-slate-900 cursor-pointer flex items-center justify-center gap-2";
+        el.viewFlashcard.classList.add("hidden");
+        el.viewQuiz.classList.remove("hidden");
+        startNewQuiz();
+      }
+    }
+
+    // Event Listeners Navigasi Utama
+    el.tabFlashcard.addEventListener("click", () => switchTab("flashcard"));
+    el.tabQuiz.addEventListener("click", () => switchTab("quiz"));
+
+    // Event Listeners Kartu Flashcard
+    el.flashcardContainer.addEventListener("click", flipCard);
+    el.flashcardContainer.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        flipCard();
+      }
+    });
+
+    el.btnPrev.addEventListener("click", goToPrevCard);
+    el.btnNext.addEventListener("click", goToNextCard);
+    el.btnShuffle.addEventListener("click", shuffleFilteredCards);
+    el.btnMarkMastered.addEventListener("click", () => markCurrentCard(true));
+    el.btnMarkUnmastered.addEventListener("click", () => markCurrentCard(false));
+
+    // Navigasi Keyboard untuk Desktop
+    document.addEventListener("keydown", (e) => {
+      if (state.activeTab !== "flashcard" || !el.resetModal.classList.contains("hidden")) return;
+      if (e.key === "ArrowRight") goToNextCard();
+      if (e.key === "ArrowLeft") goToPrevCard();
+    });
+
+    // Event Listeners Kuis
+    el.btnQuizNext.addEventListener("click", nextQuizStep);
+    el.btnRestartQuiz.addEventListener("click", startNewQuiz);
+    el.btnBackToFlashcard.addEventListener("click", () => switchTab("flashcard"));
+
+    // Event Listeners Modal Reset Data Demo
+    el.btnOpenReset.addEventListener("click", () => {
+      el.resetModal.classList.remove("hidden");
+    });
+
+    el.btnCancelReset.addEventListener("click", () => {
+      el.resetModal.classList.add("hidden");
+    });
+
+    el.resetModal.addEventListener("click", (e) => {
+      if (e.target === el.resetModal) {
+        el.resetModal.classList.add("hidden");
+      }
+    });
+
+    el.btnConfirmReset.addEventListener("click", () => {
+      state.masteredIds.clear();
+      state.bestScore = 0;
+      try {
+        localStorage.removeItem(STORAGE_KEY_MASTERED);
+        localStorage.removeItem(STORAGE_KEY_BEST_SCORE);
+      } catch (e) {
+        // Abaikan error storage
+      }
+      updateBestScoreUI();
+      selectCategory("Semua");
+      if (state.activeTab === "quiz") {
+        startNewQuiz();
+      }
+      el.resetModal.classList.add("hidden");
+      showToast("Data demo & progres berhasil dikembalikan!");
+    });
+
+    // Inisialisasi Aplikasi saat Halaman Dimuat
+    window.addEventListener("DOMContentLoaded", () => {
+      loadProgressFromStorage();
+      renderCategoryFilters();
+      updateFlashcardUI();
+    });
+  </script>
+</body>
+</html>

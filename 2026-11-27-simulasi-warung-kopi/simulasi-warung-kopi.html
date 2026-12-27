@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Warung Kopi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5e9d3; color: #3b2a1a; min-height: 100vh; padding: 12px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { background: #5d3a1a; color: #ffe9c4; border-radius: 16px; padding: 16px; text-align: center; }
+  header h1 { font-size: 1.5rem; }
+  header p { font-size: .85rem; opacity: .85; margin-top: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: #7a4e24; border-radius: 10px; padding: 8px 4px; }
+  .stat b { display: block; font-size: 1.05rem; }
+  .stat span { font-size: .7rem; opacity: .8; }
+  .stock { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .chip { background: #8b5e34; border-radius: 999px; padding: 4px 10px; font-size: .8rem; }
+  .card { background: #fffaf0; border: 2px solid #d9b98a; border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .card h2 { font-size: 1.05rem; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #e0c9a6; }
+  .row:last-child { border-bottom: none; }
+  .row .name { font-weight: 600; }
+  .row .price { font-size: .85rem; color: #7a5a3a; }
+  .btn { border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: .9rem; }
+  .btn-buy { background: #2e7d32; color: #fff; }
+  .btn-buy:disabled { background: #b0a08e; cursor: not-allowed; }
+  .btn-buy + .btn-buy { margin-left: 6px; }
+  input[type=range] { width: 100%; accent-color: #5d3a1a; }
+  .price-big { font-size: 1.4rem; font-weight: 800; text-align: center; color: #5d3a1a; }
+  .btn-day { width: 100%; background: #c05621; color: #fff; font-size: 1.1rem; padding: 14px; }
+  .btn-day:disabled { background: #b0a08e; cursor: not-allowed; }
+  .btn-reset { width: 100%; background: #795548; color: #fff; margin-top: 8px; }
+  .report { background: #fff3d6; border-radius: 12px; padding: 12px; margin-top: 10px; font-size: .95rem; line-height: 1.6; }
+  .report b { color: #5d3a1a; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
+  th, td { border-bottom: 1px solid #e0c9a6; padding: 6px 4px; text-align: center; }
+  th { color: #7a5a3a; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .modal.show { display: flex; }
+  .modal-box { background: #fffaf0; border-radius: 16px; padding: 24px; text-align: center; max-width: 360px; }
+  .modal-box h2 { font-size: 1.4rem; margin-bottom: 8px; }
+  .modal-box p { margin-bottom: 16px; line-height: 1.5; }
+  .note { font-size: .75rem; color: #8a6d4b; text-align: center; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>☕ Simulasi Warung Kopi</h1>
+    <p>Kelola warung kopimu: beli bahan, atur harga, buka warung tiap hari!</p>
+    <div class="stats">
+      <div class="stat"><b id="stat-money">Rp500.000</b><span>UANG</span></div>
+      <div class="stat"><b id="stat-day">Hari 1</b><span>HARI</span></div>
+      <div class="stat"><b id="stat-weather">☀️ Cerah</b><span>CUACA HARI INI</span></div>
+    </div>
+    <div class="stock" id="stock-chips"></div>
+  </header>
+
+  <div class="card">
+    <h2>🛒 Beli Bahan</h2>
+    <div id="shop"></div>
+  </div>
+
+  <div class="card">
+    <h2>💰 Harga Jual per Gelas</h2>
+    <input type="range" id="price-slider" min="5000" max="20000" step="1000" value="10000">
+    <div class="price-big" id="price-label">Rp10.000</div>
+    <p style="font-size:.8rem;color:#7a5a3a;text-align:center">Harga murah = pelanggan ramai. Harga mahal = pelanggan sepi, untung per gelas besar.</p>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-day" id="btn-day">🏪 Buka Warung (Jalankan Hari Ini)</button>
+    <div id="report"></div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Riwayat Hari</h2>
+    <table>
+      <thead><tr><th>Hari</th><th>Cuaca</th><th>Pelanggan</th><th>Terjual</th><th>Pemasukan</th></tr></thead>
+      <tbody id="history-body"><tr><td colspan="5">Belum ada hari yang berjalan.</td></tr></tbody>
+    </table>
+    <button class="btn btn-reset" id="btn-reset">🔄 Mulai Ulang dari Awal</button>
+  </div>
+
+  <p class="note">Target menang: uang mencapai Rp2.000.000. Bangkrut: uang di bawah Rp8.000 (harga 1 set bahan segelas kopi) sementara stok kopi/gula/gelas ada yang habis. Semua data fiktif untuk hiburan.</p>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h2 id="modal-title"></h2>
+    <p id="modal-text"></p>
+    <button class="btn btn-day" id="modal-btn">Main Lagi</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ITEMS = [
+    { key: 'kopi',  name: '☕ Kopi',  price: 5000 },
+    { key: 'gula',  name: '🍬 Gula',  price: 2000 },
+    { key: 'gelas', name: '🥛 Gelas', price: 1000 },
+    { key: 'susu',  name: '🥛 Susu',  price: 4000 }
+  ];
+  var WIN_TARGET = 2000000;
+  var SET_COST = 8000; // kopi 5000 + gula 2000 + gelas 1000
+
+  function newState() {
+    return {
+      money: 500000,
+      day: 1,
+      price: 10000,
+      stock: { kopi: 20, gula: 20, gelas: 20, susu: 10 },
+      history: [],
+      weather: null,
+      over: false
+    };
+  }
+
+  function fmt(n) { return 'Rp' + n.toLocaleString('id-ID'); }
+
+  function pickWeather(rng) {
+    var r = rng();
+    if (r < 0.55) return { name: 'Cerah',   icon: '☀️', factor: 1.2 };
+    if (r < 0.80) return { name: 'Mendung', icon: '☁️', factor: 1.0 };
+    return { name: 'Hujan', icon: '🌧️', factor: 0.6 };
+  }
+
+  function priceFactor(price) {
+    if (price <= 8000)  return 1.2;
+    if (price <= 12000) return 1.0;
+    if (price <= 16000) return 0.75;
+    return 0.5;
+  }
+
+  function buy(state, key, qty) {
+    var item = null;
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].key === key) item = ITEMS[i];
+    if (!item || qty <= 0) return false;
+    var cost = item.price * qty;
+    if (state.money < cost) return false;
+    state.money -= cost;
+    state.stock[key] += qty;
+    return true;
+  }
+
+  // Satu hari simulasi. rng: fungsi () => [0,1). Mengembalikan laporan hari.
+  function runDay(state, rng) {
+    rng = rng || Math.random;
+    var weather = pickWeather(rng);
+    state.weather = weather;
+    var base = 8 + Math.floor(rng() * 18); // 8..25 pelanggan dasar
+    var eventBonus = 0, eventText = '';
+    if (rng() < 0.10) { eventBonus = 10; eventText = ' 🎉 Influencer mampir dan mempromosikan warungmu! (+10 pelanggan)'; }
+    var customers = Math.max(0, Math.round(base * weather.factor * priceFactor(state.price)) + eventBonus);
+    var sold = 0;
+    for (var i = 0; i < customers; i++) {
+      if (state.stock.kopi < 1 || state.stock.gula < 1 || state.stock.gelas < 1) break;
+      var needsMilk = rng() < 0.5;
+      if (needsMilk && state.stock.susu < 1) needsMilk = false;
+      state.stock.kopi -= 1;
+      state.stock.gula -= 1;
+      state.stock.gelas -= 1;
+      if (needsMilk) state.stock.susu -= 1;
+      sold += 1;
+    }
+    var income = sold * state.price;
+    state.money += income;
+    var report = {
+      day: state.day, weather: weather, customers: customers,
+      sold: sold, income: income, eventText: eventText,
+      stoppedEarly: sold < customers
+    };
+    state.history.push(report);
+    state.day += 1;
+    if (state.money >= WIN_TARGET) state.over = 'win';
+    else if (state.money < SET_COST &&
+      (state.stock.kopi === 0 || state.stock.gula === 0 || state.stock.gelas === 0)) state.over = 'lose';
+    return report;
+  }
+
+  // ---- DOM (hanya di browser) ----
+  var api = { newState: newState, buy: buy, runDay: runDay, pickWeather: pickWeather,
+              priceFactor: priceFactor, fmt: fmt, ITEMS: ITEMS, WIN_TARGET: WIN_TARGET };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+  if (typeof document === 'undefined') return;
+
+  var state = newState();
+  var $ = function (id) { return document.getElementById(id); };
+
+  function render() {
+    $('stat-money').textContent = fmt(state.money);
+    $('stat-day').textContent = 'Hari ' + state.day;
+    $('stat-weather').textContent = state.weather
+      ? state.weather.icon + ' ' + state.weather.name
+      : '— belum jalan';
+    $('stock-chips').innerHTML = ITEMS.map(function (it) {
+      return '<span class="chip">' + it.name + ': <b>' + state.stock[it.key] + '</b></span>';
+    }).join('');
+    $('shop').innerHTML = ITEMS.map(function (it) {
+      var can5 = state.money >= it.price * 5, can10 = state.money >= it.price * 10;
+      return '<div class="row"><div><div class="name">' + it.name + '</div>' +
+        '<div class="price">' + fmt(it.price) + ' / satuan</div></div><div>' +
+        '<button class="btn btn-buy" data-key="' + it.key + '" data-qty="5"' + (can5 ? '' : ' disabled') + '>+5</button>' +
+        '<button class="btn btn-buy" data-key="' + it.key + '" data-qty="10"' + (can10 ? '' : ' disabled') + '>+10</button>' +
+        '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.btn-buy'), function (b) {
+      b.addEventListener('click', function () {
+        buy(state, b.getAttribute('data-key'), parseInt(b.getAttribute('data-qty'), 10));
+        render();
+      });
+    });
+    $('price-label').textContent = fmt(state.price);
+    $('btn-day').disabled = !!state.over;
+    var hb = $('history-body');
+    if (!state.history.length) {
+      hb.innerHTML = '<tr><td colspan="5">Belum ada hari yang berjalan.</td></tr>';
+    } else {
+      hb.innerHTML = state.history.slice().reverse().map(function (h) {
+        return '<tr><td>' + h.day + '</td><td>' + h.weather.icon + ' ' + h.weather.name +
+          '</td><td>' + h.customers + '</td><td>' + h.sold + '</td><td>' + fmt(h.income) + '</td></tr>';
+      }).join('');
+    }
+  }
+
+  $('price-slider').addEventListener('input', function (e) {
+    state.price = parseInt(e.target.value, 10);
+    $('price-label').textContent = fmt(state.price);
+  });
+
+  $('btn-day').addEventListener('click', function () {
+    var r = runDay(state);
+    var html = '<div class="report">Hari <b>' + r.day + '</b> — ' + r.weather.icon + ' ' + r.weather.name +
+      '<br>Pelanggan datang: <b>' + r.customers + '</b> orang' +
+      '<br>Gelas terjual: <b>' + r.sold + '</b>' +
+      (r.stoppedEarly ? ' (stok habis di tengah hari!)' : '') +
+      '<br>Pemasukan: <b>' + fmt(r.income) + '</b>' + r.eventText +
+      '<br>Uang sekarang: <b>' + fmt(state.money) + '</b></div>';
+    $('report').innerHTML = html;
+    render();
+    if (state.over === 'win') showModal('🏆 MENANG!', 'Warung kopimu sukses besar! Uangmu mencapai ' + fmt(state.money) + ' (target ' + fmt(WIN_TARGET) + ').');
+    if (state.over === 'lose') showModal('💸 BANGKRUT', 'Uangmu tinggal ' + fmt(state.money) + ' dan stok bahan pokok habis. Warung harus tutup... coba lagi dengan strategi baru!');
+  });
+
+  function showModal(title, text) {
+    $('modal-title').textContent = title;
+    $('modal-text').textContent = text;
+    $('modal').classList.add('show');
+  }
+  $('modal-btn').addEventListener('click', function () {
+    $('modal').classList.remove('show');
+    state = newState();
+    $('report').innerHTML = '';
+    $('price-slider').value = 10000;
+    render();
+  });
+
+  $('btn-reset').addEventListener('click', function () {
+    state = newState();
+    $('report').innerHTML = '';
+    $('price-slider').value = 10000;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

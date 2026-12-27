@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuis Ibu Kota Provinsi</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#eef4fb;color:#17324f}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:26px;margin:4px 0 2px}
+  .label{display:inline-block;background:#fff3cd;border:1px solid #e3c86b;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+  .kartu{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 10px rgba(23,50,79,.10)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:#1769c2;color:#fff;font-weight:700}
+  button:disabled{opacity:.55;cursor:default}
+  button.sekunder{background:#e4edf7;color:#17324f}
+  .filter{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .filter button{background:#e4edf7;color:#17324f;padding:9px 12px;font-size:14px}
+  .filter button.aktif{background:#1769c2;color:#fff}
+  .baris{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+  .progres{height:12px;background:#e4edf7;border-radius:999px;overflow:hidden;margin:10px 0}
+  .progres>div{height:100%;background:#2e9e5b;width:0;transition:width .25s}
+  .soal{font-size:21px;font-weight:800;margin:12px 0}
+  .pilihan{display:grid;gap:10px}
+  .pilihan button{background:#f2f7fc;color:#17324f;border:2px solid #c9dcee;text-align:left}
+  .pilihan button.benar{background:#dff5e6;border-color:#2e9e5b}
+  .pilihan button.salah{background:#fde3e3;border-color:#c0392b}
+  .penjelasan{background:#fff8e1;border:1px solid #ecd27a;border-radius:12px;padding:12px;margin:12px 0}
+  input{font:inherit;width:100%;padding:12px;border:2px solid #c9dcee;border-radius:12px}
+  ul.daftar{list-style:none;padding:0;margin:10px 0 0}
+  ul.daftar li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-bottom:1px solid #e4edf7}
+  ul.daftar li span:last-child{font-weight:800;text-align:right}
+  .kecil{font-size:13px;color:#5b7186}
+  .hasil{font-size:20px;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <span class="label">MATERI BELAJAR UMUM — tanpa data pribadi</span>
+  <h1>Kuis Ibu Kota Provinsi</h1>
+  <p class="kecil">Belajar 38 provinsi Indonesia. Satu ronde 10 soal (atau sejumlah provinsi di wilayah pilihan bila kurang dari 10). Benar = +10 poin.</p>
+
+  <section class="kartu">
+    <div class="baris"><span>Wilayah</span><span id="infoWilayah"></span></div>
+    <div class="filter" id="filterWilayah"></div>
+    <p class="kecil" id="infoTerbaik"></p>
+    <button id="tombolMulai">Mulai Kuis</button>
+    <button id="tombolReset" class="sekunder">Reset Skor Terbaik</button>
+    <div id="areaKuis"></div>
+  </section>
+
+  <section class="kartu">
+    <h2 style="margin:0 0 8px">Daftar Belajar</h2>
+    <input id="cari" type="search" placeholder="Cari provinsi atau ibu kota, mis. Bali / Denpasar" aria-label="Cari provinsi atau ibu kota">
+    <p class="kecil" id="infoDaftar"></p>
+    <ul class="daftar" id="daftar"></ul>
+  </section>
+
+  <p class="kecil">Catatan: ibu kota Kalimantan Selatan adalah Banjarbaru. Skor terbaik tersimpan di perangkat ini saja (localStorage), tidak tersinkron.</p>
+</main>
+<script>
+"use strict";
+var DATA = [
+  {provinsi:"Aceh",ibukota:"Banda Aceh",wilayah:"Sumatera"},
+  {provinsi:"Sumatera Utara",ibukota:"Medan",wilayah:"Sumatera"},
+  {provinsi:"Sumatera Barat",ibukota:"Padang",wilayah:"Sumatera"},
+  {provinsi:"Riau",ibukota:"Pekanbaru",wilayah:"Sumatera"},
+  {provinsi:"Kepulauan Riau",ibukota:"Tanjung Pinang",wilayah:"Sumatera"},
+  {provinsi:"Jambi",ibukota:"Jambi",wilayah:"Sumatera"},
+  {provinsi:"Sumatera Selatan",ibukota:"Palembang",wilayah:"Sumatera"},
+  {provinsi:"Kepulauan Bangka Belitung",ibukota:"Pangkal Pinang",wilayah:"Sumatera"},
+  {provinsi:"Bengkulu",ibukota:"Bengkulu",wilayah:"Sumatera"},
+  {provinsi:"Lampung",ibukota:"Bandar Lampung",wilayah:"Sumatera"},
+  {provinsi:"DKI Jakarta",ibukota:"Jakarta",wilayah:"Jawa"},
+  {provinsi:"Jawa Barat",ibukota:"Bandung",wilayah:"Jawa"},
+  {provinsi:"Banten",ibukota:"Serang",wilayah:"Jawa"},
+  {provinsi:"Jawa Tengah",ibukota:"Semarang",wilayah:"Jawa"},
+  {provinsi:"DI Yogyakarta",ibukota:"Yogyakarta",wilayah:"Jawa"},
+  {provinsi:"Jawa Timur",ibukota:"Surabaya",wilayah:"Jawa"},
+  {provinsi:"Bali",ibukota:"Denpasar",wilayah:"Bali & Nusa Tenggara"},
+  {provinsi:"Nusa Tenggara Barat",ibukota:"Mataram",wilayah:"Bali & Nusa Tenggara"},
+  {provinsi:"Nusa Tenggara Timur",ibukota:"Kupang",wilayah:"Bali & Nusa Tenggara"},
+  {provinsi:"Kalimantan Barat",ibukota:"Pontianak",wilayah:"Kalimantan"},
+  {provinsi:"Kalimantan Tengah",ibukota:"Palangka Raya",wilayah:"Kalimantan"},
+  {provinsi:"Kalimantan Selatan",ibukota:"Banjarbaru",wilayah:"Kalimantan"},
+  {provinsi:"Kalimantan Timur",ibukota:"Samarinda",wilayah:"Kalimantan"},
+  {provinsi:"Kalimantan Utara",ibukota:"Tanjung Selor",wilayah:"Kalimantan"},
+  {provinsi:"Sulawesi Utara",ibukota:"Manado",wilayah:"Sulawesi"},
+  {provinsi:"Gorontalo",ibukota:"Gorontalo",wilayah:"Sulawesi"},
+  {provinsi:"Sulawesi Tengah",ibukota:"Palu",wilayah:"Sulawesi"},
+  {provinsi:"Sulawesi Barat",ibukota:"Mamuju",wilayah:"Sulawesi"},
+  {provinsi:"Sulawesi Selatan",ibukota:"Makassar",wilayah:"Sulawesi"},
+  {provinsi:"Sulawesi Tenggara",ibukota:"Kendari",wilayah:"Sulawesi"},
+  {provinsi:"Maluku",ibukota:"Ambon",wilayah:"Maluku & Papua"},
+  {provinsi:"Maluku Utara",ibukota:"Sofifi",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua",ibukota:"Jayapura",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua Barat",ibukota:"Manokwari",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua Selatan",ibukota:"Merauke",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua Tengah",ibukota:"Nabire",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua Pegunungan",ibukota:"Wamena",wilayah:"Maluku & Papua"},
+  {provinsi:"Papua Barat Daya",ibukota:"Sorong",wilayah:"Maluku & Papua"}
+];
+var WILAYAH = ["Semua","Sumatera","Jawa","Bali & Nusa Tenggara","Kalimantan","Sulawesi","Maluku & Papua"];
+var KUNCI_SIMPAN = "kuis-ibu-kota-provinsi-terbaik-v1";
+
+function filterWilayah(wilayah){
+  if(wilayah === "Semua") return DATA.slice();
+  return DATA.filter(function(d){ return d.wilayah === wilayah; });
+}
+function acak(arr, rng){
+  rng = rng || Math.random;
+  var hasil = arr.slice();
+  for(var i = hasil.length - 1; i > 0; i--){
+    var j = Math.floor(rng() * (i + 1));
+    var t = hasil[i]; hasil[i] = hasil[j]; hasil[j] = t;
+  }
+  return hasil;
+}
+function buatRonde(wilayah, rng){
+  rng = rng || Math.random;
+  var pool = filterWilayah(wilayah);
+  var terpilih = acak(pool, rng).slice(0, Math.min(10, pool.length));
+  return terpilih.map(function(d){
+    var pengecoh = acak(DATA.filter(function(x){ return x.ibukota !== d.ibukota; }), rng)
+      .slice(0, 3).map(function(x){ return x.ibukota; });
+    var pilihan = acak(pengecoh.concat([d.ibukota]), rng);
+    return {provinsi:d.provinsi, ibukota:d.ibukota, wilayah:d.wilayah,
+            pilihan:pilihan, jawabanBenar:pilihan.indexOf(d.ibukota)};
+  });
+}
+function nilaiJawaban(soal, indeksPilihan){
+  var benar = indeksPilihan === soal.jawabanBenar;
+  return {benar:benar, poin:benar ? 10 : 0};
+}
+function skorMaks(total){ return total * 10; }
+function grade(benar, total){
+  if(!total) return "Pemula";
+  var p = benar / total;
+  if(p >= 0.9) return "Pakar Geografi";
+  if(p >= 0.7) return "Mahir";
+  if(p >= 0.5) return "Menengah";
+  return "Pemula";
+}
+function cariDaftar(wilayah, kata){
+  var k = String(kata || "").trim().toLowerCase();
+  return filterWilayah(wilayah).filter(function(d){
+    return !k || d.provinsi.toLowerCase().indexOf(k) !== -1 || d.ibukota.toLowerCase().indexOf(k) !== -1;
+  });
+}
+function terbaikAwal(){ return {}; }
+function validasiTerbaik(x){
+  if(!x || typeof x !== "object" || Array.isArray(x)) return false;
+  return Object.keys(x).every(function(k){
+    var v = x[k];
+    return WILAYAH.indexOf(k) !== -1 && v && typeof v === "object" &&
+      Number.isFinite(v.skor) && v.skor >= 0 &&
+      Number.isFinite(v.total) && v.total > 0 &&
+      Number.isFinite(v.benar) && v.benar >= 0 && v.benar <= v.total;
+  });
+}
+function muatTerbaik(storage){
+  try{
+    var mentah = storage.getItem(KUNCI_SIMPAN);
+    if(!mentah) return terbaikAwal();
+    var data = JSON.parse(mentah);
+    return validasiTerbaik(data) ? data : terbaikAwal();
+  }catch(e){ return terbaikAwal(); }
+}
+function simpanTerbaik(storage, terbaik){
+  try{ storage.setItem(KUNCI_SIMPAN, JSON.stringify(terbaik)); return true; }
+  catch(e){ return false; }
+}
+function perbaruiTerbaik(terbaik, wilayah, skor, total, benar){
+  var salinan = JSON.parse(JSON.stringify(terbaik || {}));
+  var lama = salinan[wilayah];
+  var rekorBaru = !lama || skor > lama.skor;
+  if(rekorBaru) salinan[wilayah] = {skor:skor, total:total, benar:benar};
+  return {terbaik:salinan, rekorBaru:rekorBaru};
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+if(typeof document !== "undefined"){
+  var wilayahAktif = "Semua";
+  var ronde = null, indeks = 0, skor = 0, jumlahBenar = 0, sudahJawab = false;
+  var terbaik = muatTerbaik(window.localStorage);
+  var el = function(id){ return document.getElementById(id); };
+
+  function gambarFilter(){
+    el("filterWilayah").innerHTML = WILAYAH.map(function(w){
+      return '<button data-wilayah="' + escapeHtml(w) + '"' +
+        (w === wilayahAktif ? ' class="aktif"' : "") + ">" +
+        escapeHtml(w) + " (" + filterWilayah(w).length + ")</button>";
+    }).join("");
+    Array.prototype.forEach.call(el("filterWilayah").querySelectorAll("button"), function(b){
+      b.addEventListener("click", function(){
+        wilayahAktif = b.getAttribute("data-wilayah");
+        ronde = null; el("areaKuis").innerHTML = "";
+        gambarFilter(); gambarDaftar(); gambarTerbaik();
+      });
+    });
+    el("infoWilayah").textContent = filterWilayah(wilayahAktif).length + " provinsi";
+  }
+  function gambarTerbaik(){
+    var t = terbaik[wilayahAktif];
+    el("infoTerbaik").textContent = t
+      ? "Skor terbaik wilayah ini: " + t.skor + " dari " + skorMaks(t.total) + " (" + t.benar + "/" + t.total + " benar)"
+      : "Skor terbaik wilayah ini: belum ada.";
+  }
+  function gambarDaftar(){
+    var hasil = cariDaftar(wilayahAktif, el("cari").value);
+    el("infoDaftar").textContent = "Menampilkan " + hasil.length + " dari " + filterWilayah(wilayahAktif).length + " provinsi.";
+    el("daftar").innerHTML = hasil.map(function(d){
+      return "<li><span>" + escapeHtml(d.provinsi) + '</span><span>' + escapeHtml(d.ibukota) + "</span></li>";
+    }).join("") || '<li><span>Tidak ditemukan.</span><span></span></li>';
+  }
+  function gambarSoal(){
+    var soal = ronde[indeks];
+    sudahJawab = false;
+    el("areaKuis").innerHTML =
+      '<div class="baris" style="margin-top:14px"><span>Soal ' + (indeks + 1) + " dari " + ronde.length +
+      "</span><span>Skor: " + skor + "</span></div>" +
+      '<div class="progres"><div style="width:' + Math.round(indeks / ronde.length * 100) + '%"></div></div>' +
+      '<p class="soal">Apa ibu kota Provinsi ' + escapeHtml(soal.provinsi) + "?</p>" +
+      '<div class="pilihan">' + soal.pilihan.map(function(p, i){
+        return '<button data-indeks="' + i + '">' + escapeHtml(p) + "</button>";
+      }).join("") + "</div><div id=\"umpanBalik\"></div>";
+    Array.prototype.forEach.call(el("areaKuis").querySelectorAll(".pilihan button"), function(b){
+      b.addEventListener("click", function(){ jawab(Number(b.getAttribute("data-indeks"))); });
+    });
+  }
+  function jawab(pilihan){
+    if(sudahJawab || !ronde) return;
+    sudahJawab = true;
+    var soal = ronde[indeks];
+    var hasil = nilaiJawaban(soal, pilihan);
+    skor += hasil.poin;
+    if(hasil.benar) jumlahBenar++;
+    Array.prototype.forEach.call(el("areaKuis").querySelectorAll(".pilihan button"), function(b, i){
+      b.disabled = true;
+      if(i === soal.jawabanBenar) b.className = "benar";
+      else if(i === pilihan) b.className = "salah";
+    });
+    var terakhir = indeks === ronde.length - 1;
+    el("umpanBalik").innerHTML =
+      '<div class="penjelasan">' + (hasil.benar ? "Benar! +10 poin. " : "Belum tepat. ") +
+      "Ibu kota Provinsi " + escapeHtml(soal.provinsi) + " adalah <b>" + escapeHtml(soal.ibukota) + "</b>.</div>" +
+      '<button id="tombolBerikut">' + (terakhir ? "Lihat Hasil" : "Soal Berikutnya") + "</button>";
+    el("tombolBerikut").addEventListener("click", function(){
+      if(terakhir) gambarHasil(); else { indeks++; gambarSoal(); }
+    });
+  }
+  function gambarHasil(){
+    var pembaruan = perbaruiTerbaik(terbaik, wilayahAktif, skor, ronde.length, jumlahBenar);
+    terbaik = pembaruan.terbaik;
+    simpanTerbaik(window.localStorage, terbaik);
+    gambarTerbaik();
+    el("areaKuis").innerHTML =
+      '<div class="progres" style="margin-top:14px"><div style="width:100%"></div></div>' +
+      '<p class="hasil">Skor akhir: ' + skor + " dari " + skorMaks(ronde.length) + "</p>" +
+      "<p>Benar " + jumlahBenar + " dari " + ronde.length + " soal — grade <b>" + grade(jumlahBenar, ronde.length) + "</b>." +
+      (pembaruan.rekorBaru ? " Rekor baru untuk wilayah ini!" : "") + "</p>" +
+      '<button id="tombolLagi">Main Lagi</button>';
+    el("tombolLagi").addEventListener("click", mulai);
+    ronde = null;
+  }
+  function mulai(){
+    ronde = buatRonde(wilayahAktif);
+    indeks = 0; skor = 0; jumlahBenar = 0;
+    gambarSoal();
+  }
+  el("tombolMulai").addEventListener("click", mulai);
+  el("tombolReset").addEventListener("click", function(){
+    terbaik = terbaikAwal();
+    simpanTerbaik(window.localStorage, terbaik);
+    gambarTerbaik();
+  });
+  el("cari").addEventListener("input", gambarDaftar);
+  gambarFilter(); gambarDaftar(); gambarTerbaik();
+}
+</script>
+</body>
+</html>

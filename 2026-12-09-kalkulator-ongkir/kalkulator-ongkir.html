@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Ongkir Kurir</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f0f4f8; color: #1a202c; padding: 16px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .sub { color: #4a5568; font-size: 14px; margin-bottom: 16px; }
+  .demo-tag { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 16px; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=number], select { width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 15px; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+  .check input { width: 18px; height: 18px; }
+  button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 14px; }
+  .btn-hitung { background: #2563eb; color: #fff; }
+  .btn-hitung:active { background: #1d4ed8; }
+  .btn-ghost { background: #e2e8f0; color: #1a202c; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .btn-small { width: auto; padding: 6px 12px; font-size: 13px; margin-top: 0; }
+  #hasil { display: none; }
+  #hasil .total { font-size: 30px; font-weight: 800; color: #2563eb; margin: 6px 0 2px; }
+  #hasil .eta { font-size: 14px; color: #4a5568; }
+  table.rincian { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  table.rincian td { padding: 6px 0; border-bottom: 1px solid #edf2f7; }
+  table.rincian td:last-child { text-align: right; font-weight: 600; }
+  .layanan { display: flex; gap: 8px; margin-top: 4px; }
+  .layanan label { flex: 1; border: 2px solid #cbd5e0; border-radius: 8px; padding: 10px 6px; text-align: center; font-size: 13px; cursor: pointer; margin: 0; }
+  .layanan input { display: none; }
+  .layanan input:checked + span { font-weight: 800; color: #2563eb; }
+  .layanan label:has(input:checked) { border-color: #2563eb; background: #eff6ff; }
+  .hist-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #edf2f7; font-size: 14px; }
+  .hist-item .ket { flex: 1; }
+  .hist-item .ket b { display: block; }
+  .hist-item .ket small { color: #718096; }
+  .hist-item .ongkir { font-weight: 700; white-space: nowrap; }
+  .empty { color: #718096; font-size: 14px; text-align: center; padding: 12px 0; }
+  .err { color: #b91c1c; font-size: 13px; margin-top: 8px; min-height: 18px; }
+  .foot { font-size: 12px; color: #718096; text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📦 Kalkulator Ongkir Kurir</h1>
+  <p class="sub">Hitung ongkos kirim paket dari jarak, berat, dan layanan. Semua tarif &amp; data di bawah ini <b>DATA DEMO (fiktif)</b> — sesuaikan tarif dengan tarif kurir Anda yang sebenarnya.</p>
+  <span class="demo-tag">DATA DEMO — tarif fiktif, bukan tarif resmi</span>
+
+  <div class="card">
+    <h2>Hitung Ongkir</h2>
+    <div class="row">
+      <div>
+        <label for="jarak">Jarak (km)</label>
+        <input type="number" id="jarak" min="1" max="500" step="0.1" placeholder="cth: 12">
+      </div>
+      <div>
+        <label for="berat">Berat (kg)</label>
+        <input type="number" id="berat" min="0.1" max="100" step="0.1" placeholder="cth: 2.5">
+      </div>
+    </div>
+    <label>Layanan</label>
+    <div class="layanan">
+      <label><input type="radio" name="layanan" value="reguler" checked><span>Reguler<br><small>2–3 hari</small></span></label>
+      <label><input type="radio" name="layanan" value="express"><span>Express<br><small>1 hari</small></span></label>
+      <label><input type="radio" name="layanan" value="sameday"><span>Same Day<br><small>Hari ini</small></span></label>
+    </div>
+    <div class="check">
+      <input type="checkbox" id="asuransi">
+      <label for="asuransi" style="margin:0;font-weight:400">Tambah asuransi (0,2% dari nilai barang)</label>
+    </div>
+    <div id="nilaiWrap" style="display:none">
+      <label for="nilai">Nilai barang (Rp)</label>
+      <input type="number" id="nilai" min="0" step="1000" placeholder="cth: 500000">
+    </div>
+    <div class="err" id="err"></div>
+    <button class="btn-hitung" id="btnHitung">Hitung Ongkir</button>
+  </div>
+
+  <div class="card" id="hasil">
+    <h2>Hasil Perhitungan</h2>
+    <div class="total" id="hasilTotal">Rp0</div>
+    <div class="eta" id="hasilEta"></div>
+    <table class="rincian">
+      <tr><td>Layanan</td><td id="rLayanan"></td></tr>
+      <tr><td>Tarif dasar</td><td id="rDasar"></td></tr>
+      <tr><td>Jarak (<span id="rJarakKet"></span>)</td><td id="rJarak"></td></tr>
+      <tr><td>Berat (<span id="rBeratKet"></span>)</td><td id="rBerat"></td></tr>
+      <tr id="rowAsuransi" style="display:none"><td>Asuransi</td><td id="rAsuransi"></td></tr>
+      <tr><td><b>Total ongkir</b></td><td id="rTotal"></td></tr>
+    </table>
+    <button class="btn-ghost" id="btnSalin">Salin Ringkasan</button>
+  </div>
+
+  <div class="card">
+    <h2>Riwayat Perhitungan <span id="jmlHist" style="color:#718096;font-weight:400"></span></h2>
+    <div id="histList"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn-ghost btn-small" id="btnDemo" style="flex:1">Kembalikan Data Demo</button>
+      <button class="btn-danger btn-small" id="btnHapusSemua" style="flex:1">Hapus Semua</button>
+    </div>
+  </div>
+
+  <p class="foot">Tarif demo: Reguler Rp8.000 + Rp1.500/km + Rp2.000/kg (min Rp10.000) · Express Rp15.000 + Rp2.500/km + Rp3.000/kg (min Rp18.000) · Same Day Rp25.000 + Rp4.000/km + Rp5.000/kg (min Rp30.000). Berat &amp; jarak dibulatkan ke atas. Data tersimpan di perangkat Anda (localStorage).</p>
+</div>
+
+<script>
+"use strict";
+var TARIF = {
+  reguler:  { nama: "Reguler",  dasar: 8000,  perKm: 1500, perKg: 2000, min: 10000, eta: "Estimasi tiba 2–3 hari" },
+  express:  { nama: "Express",  dasar: 15000, perKm: 2500, perKg: 3000, min: 18000, eta: "Estimasi tiba 1 hari" },
+  sameday:  { nama: "Same Day", dasar: 25000, perKm: 4000, perKg: 5000, min: 30000, eta: "Estimasi tiba hari ini" }
+};
+var KEY = "kalkulatorOngkir_v1";
+var MAKS_RIWAYAT = 20;
+
+function formatRupiah(n) {
+  return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function bulatKeAtas(x) { return Math.ceil(x); }
+
+function hitungOngkir(layanan, jarakKm, beratKg, pakaiAsuransi, nilaiBarang) {
+  var t = TARIF[layanan];
+  if (!t) return { error: "Layanan tidak dikenal." };
+  if (!(jarakKm > 0) || jarakKm > 500) return { error: "Jarak harus 1–500 km." };
+  if (!(beratKg > 0) || beratKg > 100) return { error: "Berat harus 0,1–100 kg." };
+  if (pakaiAsuransi && !(nilaiBarang >= 0)) return { error: "Nilai barang harus diisi untuk asuransi." };
+  var jarak = bulatKeAtas(jarakKm);
+  var berat = bulatKeAtas(beratKg);
+  var biayaJarak = jarak * t.perKm;
+  var biayaBerat = berat * t.perKg;
+  var subtotal = t.dasar + biayaJarak + biayaBerat;
+  var ongkir = Math.max(subtotal, t.min);
+  var asuransi = pakaiAsuransi ? Math.round(nilaiBarang * 0.002) : 0;
+  return {
+    layanan: layanan, namaLayanan: t.nama, eta: t.eta,
+    jarakKm: jarak, beratKg: berat,
+    dasar: t.dasar, biayaJarak: biayaJarak, biayaBerat: biayaBerat,
+    asuransi: asuransi, total: ongkir + asuransi, minDipakai: ongkir === t.min && subtotal < t.min
+  };
+}
+
+function validasiInput(jarak, berat) {
+  if (jarak === "" || isNaN(jarak)) return "Isi jarak (km).";
+  if (berat === "" || isNaN(berat)) return "Isi berat (kg).";
+  if (jarak <= 0 || jarak > 500) return "Jarak harus 1–500 km.";
+  if (berat <= 0 || berat > 100) return "Berat harus 0,1–100 kg.";
+  return "";
+}
+
+function dataDemo() {
+  return [
+    { layanan: "reguler", jarakKm: 5,  beratKg: 1,   pakaiAsuransi: false, nilaiBarang: 0,      hasil: hitungOngkir("reguler", 5, 1, false, 0), waktu: "2026-12-09 08:05" },
+    { layanan: "express", jarakKm: 12, beratKg: 3,   pakaiAsuransi: true,  nilaiBarang: 500000, hasil: hitungOngkir("express", 12, 3, true, 500000), waktu: "2026-12-09 10:20" },
+    { layanan: "sameday", jarakKm: 25, beratKg: 2.5, pakaiAsuransi: false, nilaiBarang: 0,      hasil: hitungOngkir("sameday", 25, 2.5, false, 0), waktu: "2026-12-09 13:40" }
+  ];
+}
+
+function muatRiwayat() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return dataDemo();
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return dataDemo();
+    return arr;
+  } catch (e) { return dataDemo(); }
+}
+function simpanRiwayat(arr) {
+  try { localStorage.setItem(KEY, JSON.stringify(arr.slice(0, MAKS_RIWAYAT))); } catch (e) {}
+}
+function tambahRiwayat(entri) {
+  var arr = muatRiwayat();
+  arr.unshift(entri);
+  simpanRiwayat(arr);
+  return arr;
+}
+
+if (typeof document !== "undefined") {
+  var $ = function (id) { return document.getElementById(id); };
+  var asuransiEl = $("asuransi");
+  asuransiEl.addEventListener("change", function () {
+    $("nilaiWrap").style.display = asuransiEl.checked ? "block" : "none";
+  });
+  $("btnHitung").addEventListener("click", function () {
+    var jarak = parseFloat($("jarak").value);
+    var berat = parseFloat($("berat").value);
+    var err = validasiInput(jarak, berat);
+    var layanan = (document.querySelector('input[name="layanan"]:checked') || {}).value || "reguler";
+    var pakaiAsuransi = asuransiEl.checked;
+    var nilai = parseFloat($("nilai").value) || 0;
+    if (pakaiAsuransi && !(nilai > 0)) err = "Isi nilai barang untuk asuransi.";
+    $("err").textContent = err;
+    if (err) return;
+    var h = hitungOngkir(layanan, jarak, berat, pakaiAsuransi, nilai);
+    if (h.error) { $("err").textContent = h.error; return; }
+    $("hasilTotal").textContent = formatRupiah(h.total);
+    $("hasilEta").textContent = h.eta;
+    $("rLayanan").textContent = h.namaLayanan;
+    $("rDasar").textContent = formatRupiah(h.dasar);
+    $("rJarakKet").textContent = h.jarakKm + " km";
+    $("rJarak").textContent = formatRupiah(h.biayaJarak);
+    $("rBeratKet").textContent = h.beratKg + " kg";
+    $("rBerat").textContent = formatRupiah(h.biayaBerat);
+    $("rowAsuransi").style.display = h.asuransi ? "table-row" : "none";
+    $("rAsuransi").textContent = formatRupiah(h.asuransi);
+    $("rTotal").textContent = formatRupiah(h.total);
+    $("hasil").style.display = "block";
+    var now = new Date();
+    var waktu = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0") + " " +
+      String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    tambahRiwayat({ layanan: layanan, jarakKm: jarak, beratKg: berat, pakaiAsuransi: pakaiAsuransi, nilaiBarang: nilai, hasil: h, waktu: waktu });
+    renderRiwayat();
+  });
+  $("btnSalin").addEventListener("click", function () {
+    var teks = "Ongkir " + $("rLayanan").textContent + ": " + $("hasilTotal").textContent +
+      " (" + $("rJarakKet").textContent + ", " + $("rBeratKet").textContent + "). " + $("hasilEta").textContent + ".";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(function () { $("btnSalin").textContent = "Disalin ✓"; setTimeout(function () { $("btnSalin").textContent = "Salin Ringkasan"; }, 1500); });
+    }
+  });
+  $("btnDemo").addEventListener("click", function () { simpanRiwayat(dataDemo()); renderRiwayat(); });
+  $("btnHapusSemua").addEventListener("click", function () { simpanRiwayat([]); renderRiwayat(); });
+
+  function renderRiwayat() {
+    var arr = muatRiwayat();
+    $("jmlHist").textContent = arr.length ? "(" + arr.length + ")" : "";
+    var list = $("histList");
+    if (!arr.length) { list.innerHTML = '<div class="empty">Belum ada riwayat. Hitung ongkir dulu.</div>'; return; }
+    list.innerHTML = "";
+    arr.forEach(function (e, i) {
+      var div = document.createElement("div");
+      div.className = "hist-item";
+      var ket = document.createElement("div"); ket.className = "ket";
+      var b = document.createElement("b");
+      b.textContent = (e.hasil ? e.hasil.namaLayanan : TARIF[e.layanan].nama) + " — " + e.jarakKm + " km, " + e.beratKg + " kg";
+      var s = document.createElement("small");
+      s.textContent = e.waktu + (e.pakaiAsuransi ? " · +asuransi" : "");
+      ket.appendChild(b); ket.appendChild(s);
+      var ong = document.createElement("span"); ong.className = "ongkir";
+      ong.textContent = formatRupiah(e.hasil ? e.hasil.total : 0);
+      var del = document.createElement("button"); del.className = "btn-danger btn-small"; del.textContent = "Hapus";
+      del.addEventListener("click", function () {
+        var a2 = muatRiwayat(); a2.splice(i, 1); simpanRiwayat(a2); renderRiwayat();
+      });
+      div.appendChild(ket); div.appendChild(ong); div.appendChild(del);
+      list.appendChild(div);
+    });
+  }
+  renderRiwayat();
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { TARIF: TARIF, hitungOngkir: hitungOngkir, validasiInput: validasiInput, formatRupiah: formatRupiah, dataDemo: dataDemo, muatRiwayat: muatRiwayat, simpanRiwayat: simpanRiwayat, tambahRiwayat: tambahRiwayat, KEY: KEY, MAKS_RIWAYAT: MAKS_RIWAYAT };
+}
+</script>
+</body>
+</html>

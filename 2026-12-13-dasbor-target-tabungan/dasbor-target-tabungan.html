@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dasbor Target Tabungan</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;padding:16px;max-width:760px;margin:0 auto}
+  h1{font-size:1.5rem;margin-bottom:4px}
+  .sub{color:#94a3b8;font-size:.9rem;margin-bottom:14px}
+  .demo{display:inline-block;background:#78350f;color:#fde68a;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.05em}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px}
+  .card .label{color:#94a3b8;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+  .card .value{font-size:1.25rem;font-weight:800;margin-top:4px}
+  .card .hint{color:#94a3b8;font-size:.8rem;margin-top:2px}
+  .bar{height:14px;background:#334155;border-radius:999px;overflow:hidden;margin:8px 0}
+  .bar>div{height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);border-radius:999px;transition:width .4s}
+  section{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:14px}
+  h2{font-size:1.05rem;margin-bottom:10px}
+  .goal{border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:10px;background:#0f172a}
+  .goal-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .goal-name{font-weight:700}
+  .badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .b-aman{background:#14532d;color:#bbf7d0}.b-segera{background:#713f12;color:#fde68a}
+  .b-lewat{background:#7f1d1d;color:#fecaca}.b-selesai{background:#1e3a8a;color:#bfdbfe}
+  .meta{color:#94a3b8;font-size:.85rem;line-height:1.5}
+  .meta b{color:#e2e8f0}
+  form{display:grid;gap:10px}
+  label{font-size:.85rem;color:#cbd5e1;display:grid;gap:4px}
+  input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{padding:11px 14px;border:0;border-radius:10px;background:#22c55e;color:#052e16;font-weight:800;font-size:.95rem;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.secondary{background:#334155;color:#e2e8f0}
+  button.danger{background:#450a0a;color:#fca5a5;padding:6px 10px;font-size:.8rem}
+  .msg{min-height:1.2em;font-size:.88rem}
+  .msg.err{color:#fca5a5}.msg.ok{color:#86efac}
+  .empty{color:#94a3b8;text-align:center;padding:18px 0}
+  footer{color:#64748b;font-size:.78rem;text-align:center;padding:8px 0 20px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>🎯 Dasbor Target Tabungan</h1>
+<p class="sub">Pantau beberapa target sekaligus: progres, sisa, dan setoran per hari yang dibutuhkan. <span class="demo">DATA DEMO</span></p>
+
+<div class="cards">
+  <div class="card"><div class="label">Total target</div><div class="value" id="statTarget">-</div><div class="hint" id="statJumlah">-</div></div>
+  <div class="card"><div class="label">Sudah terkumpul</div><div class="value" id="statTerkumpul">-</div><div class="hint" id="statSisa">-</div></div>
+  <div class="card"><div class="label">Progres keseluruhan</div><div class="value" id="statPersen">-</div><div class="bar"><div id="barTotal" style="width:0%"></div></div></div>
+</div>
+
+<section>
+  <h2>Target saya</h2>
+  <div id="daftar"></div>
+</section>
+
+<section>
+  <h2>💰 Setor ke target</h2>
+  <form id="formSetor">
+    <label>Pilih target<select id="setorTarget"></select></label>
+    <label>Jumlah setoran (Rp)<input id="setorJumlah" type="number" min="1000" step="1000" placeholder="cth. 20000" inputmode="numeric"></label>
+    <button type="submit">Setor</button>
+    <div class="msg" id="msgSetor"></div>
+  </form>
+</section>
+
+<section>
+  <h2>➕ Target baru</h2>
+  <form id="formBaru">
+    <label>Nama target<input id="baruNama" type="text" maxlength="50" placeholder="cth. Ganti ban motor"></label>
+    <div class="row">
+      <label>Nominal target (Rp)<input id="baruNominal" type="number" min="10000" step="10000" placeholder="cth. 500000" inputmode="numeric"></label>
+      <label>Sudah punya (Rp)<input id="baruAwal" type="number" min="0" step="1000" placeholder="0" inputmode="numeric"></label>
+    </div>
+    <label>Tenggat<input id="baruTenggat" type="date"></label>
+    <button type="submit">Tambah target</button>
+    <div class="msg" id="msgBaru"></div>
+  </form>
+</section>
+
+<button class="secondary" id="btnDemo" style="width:100%">Kembalikan data demo</button>
+<footer>Data tersimpan hanya di browser ini (localStorage), tanpa musik, tanpa kirim ke mana pun.<br>Angka awal adalah data demo/fiktif — ganti dengan targetmu sendiri.</footer>
+
+<script>
+"use strict";
+const KUNCI = "dasbor-target-tabungan-v1";
+const MAKS_TARGET = 20;
+
+function formatRupiah(n){
+  if(!Number.isFinite(n)) return "Rp0";
+  return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function tanggalISO(d){ return d.toISOString().slice(0,10); }
+function tambahHari(iso, hari){
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + hari);
+  return tanggalISO(d);
+}
+function selisihHari(dariISO, keISO){
+  const a = Date.parse(dariISO + "T00:00:00Z"), b = Date.parse(keISO + "T00:00:00Z");
+  if(!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+  return Math.round((b - a) / 86400000);
+}
+function persenTercapai(t){
+  if(!t || !(t.nominal > 0)) return 0;
+  return Math.min(100, Math.max(0, Math.floor(t.terkumpul / t.nominal * 100)));
+}
+function sisaTarget(t){ return Math.max(0, t.nominal - t.terkumpul); }
+// Setoran per hari agar tepat waktu; 0 bila selesai, null bila tenggat sudah lewat.
+function kebutuhanPerHari(t, hariIniISO){
+  const sisa = sisaTarget(t);
+  if(sisa === 0) return 0;
+  const hari = selisihHari(hariIniISO, t.tenggat);
+  if(!Number.isFinite(hari) || hari < 0) return null;
+  if(hari === 0) return sisa;
+  return Math.ceil(sisa / hari / 1000) * 1000; // dibulatkan ke atas per Rp1.000
+}
+function statusTarget(t, hariIniISO){
+  if(sisaTarget(t) === 0) return "selesai";
+  const hari = selisihHari(hariIniISO, t.tenggat);
+  if(!Number.isFinite(hari) || hari < 0) return "lewat";
+  if(hari <= 14) return "segera";
+  return "aman";
+}
+const LABEL_STATUS = {aman:"🟢 Aman", segera:"🟡 Segera", lewat:"🔴 Lewat tenggat", selesai:"🔵 Selesai"};
+
+function validasiTargetBaru(nama, nominal, awal, tenggat, hariIniISO){
+  nama = String(nama || "").trim();
+  if(nama.length < 3 || nama.length > 50) return "Nama target harus 3–50 huruf.";
+  if(!Number.isFinite(nominal) || nominal < 10000) return "Nominal target minimal Rp10.000.";
+  if(nominal > 1000000000) return "Nominal target maksimal Rp1.000.000.000.";
+  if(!Number.isFinite(awal) || awal < 0) return "Jumlah awal tidak boleh negatif.";
+  if(awal > nominal) return "Jumlah awal tidak boleh melebihi nominal target.";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(tenggat || "") || !Number.isFinite(Date.parse(tenggat))) return "Tenggat tidak valid.";
+  if(selisihHari(hariIniISO, tenggat) < 0) return "Tenggat tidak boleh sebelum hari ini.";
+  return null;
+}
+function validasiSetoran(jumlah){
+  if(!Number.isFinite(jumlah) || jumlah < 1000) return "Setoran minimal Rp1.000.";
+  if(jumlah > 100000000) return "Setoran maksimal Rp100.000.000 sekali setor.";
+  return null;
+}
+function setor(daftar, id, jumlah){
+  const err = validasiSetoran(jumlah);
+  if(err) return {ok:false, pesan:err};
+  const t = daftar.find(x => x.id === id);
+  if(!t) return {ok:false, pesan:"Target tidak ditemukan."};
+  if(sisaTarget(t) === 0) return {ok:false, pesan:"Target ini sudah selesai 🎉"};
+  const diterima = Math.min(jumlah, sisaTarget(t)); // kelebihan tidak dicatat
+  t.terkumpul += diterima;
+  return {ok:true, diterima, selesai: sisaTarget(t) === 0};
+}
+function ringkasan(daftar){
+  const totalTarget = daftar.reduce((s,t)=>s+t.nominal,0);
+  const totalTerkumpul = daftar.reduce((s,t)=>s+Math.min(t.terkumpul,t.nominal),0);
+  return {
+    jumlah: daftar.length,
+    totalTarget, totalTerkumpul,
+    totalSisa: totalTarget - totalTerkumpul,
+    persen: totalTarget > 0 ? Math.floor(totalTerkumpul/totalTarget*100) : 0
+  };
+}
+function dataDemo(hariIniISO){
+  return [
+    {id:"demo-1", nama:"Dana darurat", nominal:3000000, terkumpul:1350000, tenggat:tambahHari(hariIniISO,90)},
+    {id:"demo-2", nama:"Servis besar motor", nominal:750000, terkumpul:600000, tenggat:tambahHari(hariIniISO,12)},
+    {id:"demo-3", nama:"HP baru", nominal:2500000, terkumpul:250000, tenggat:tambahHari(hariIniISO,180)}
+  ];
+}
+function validasiData(data){
+  if(!Array.isArray(data) || data.length > MAKS_TARGET) return false;
+  return data.every(t => t && typeof t.id === "string" && typeof t.nama === "string" &&
+    t.nama.trim().length >= 1 && Number.isFinite(t.nominal) && t.nominal > 0 &&
+    Number.isFinite(t.terkumpul) && t.terkumpul >= 0 && t.terkumpul <= t.nominal &&
+    /^\d{4}-\d{2}-\d{2}$/.test(t.tenggat || ""));
+}
+function muatData(storage, hariIniISO){
+  try{
+    const mentah = storage.getItem(KUNCI);
+    if(!mentah) return dataDemo(hariIniISO);
+    const data = JSON.parse(mentah);
+    return validasiData(data) ? data : dataDemo(hariIniISO);
+  }catch(e){ return dataDemo(hariIniISO); }
+}
+function simpanData(storage, daftar){ storage.setItem(KUNCI, JSON.stringify(daftar)); }
+
+/* ---------- UI (hanya di browser) ---------- */
+if(typeof document !== "undefined"){
+  const hariIni = () => tanggalISO(new Date());
+  let daftar = muatData(localStorage, hariIni());
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function render(){
+    const r = ringkasan(daftar), kini = hariIni();
+    $("statTarget").textContent = formatRupiah(r.totalTarget);
+    $("statJumlah").textContent = r.jumlah + " target aktif";
+    $("statTerkumpul").textContent = formatRupiah(r.totalTerkumpul);
+    $("statSisa").textContent = "Sisa " + formatRupiah(r.totalSisa);
+    $("statPersen").textContent = r.persen + "%";
+    $("barTotal").style.width = r.persen + "%";
+
+    $("daftar").innerHTML = daftar.length ? daftar.map(t => {
+      const st = statusTarget(t, kini), per = kebutuhanPerHari(t, kini);
+      const hari = selisihHari(kini, t.tenggat);
+      const perTeks = st === "selesai" ? "Target tercapai 🎉"
+        : per === null ? "Tenggat lewat — sisa " + formatRupiah(sisaTarget(t))
+        : "Setor <b>" + formatRupiah(per) + "/hari</b> agar tepat waktu";
+      return `<div class="goal">
+        <div class="goal-head"><span class="goal-name">${esc(t.nama)}</span>
+        <span class="badge b-${st}">${LABEL_STATUS[st]}</span></div>
+        <div class="bar"><div style="width:${persenTercapai(t)}%"></div></div>
+        <div class="meta"><b>${formatRupiah(t.terkumpul)}</b> dari ${formatRupiah(t.nominal)} (${persenTercapai(t)}%) · sisa <b>${formatRupiah(sisaTarget(t))}</b><br>
+        Tenggat ${t.tenggat} (${hari < 0 ? Math.abs(hari) + " hari lewat" : hari + " hari lagi"}) · ${perTeks}</div>
+        <div style="text-align:right;margin-top:6px"><button class="danger" data-hapus="${t.id}">Hapus</button></div>
+      </div>`;
+    }).join("") : `<div class="empty">Belum ada target. Tambah target pertamamu di bawah 👇</div>`;
+
+    const belum = daftar.filter(t => sisaTarget(t) > 0);
+    $("setorTarget").innerHTML = belum.length
+      ? belum.map(t => `<option value="${t.id}">${esc(t.nama)} — sisa ${formatRupiah(sisaTarget(t))}</option>`).join("")
+      : `<option value="">(semua target selesai)</option>`;
+    document.querySelectorAll("[data-hapus]").forEach(b => b.onclick = () => {
+      daftar = daftar.filter(t => t.id !== b.dataset.hapus);
+      simpanData(localStorage, daftar); render();
+    });
+  }
+
+  $("formSetor").onsubmit = e => {
+    e.preventDefault();
+    const hasil = setor(daftar, $("setorTarget").value, Number($("setorJumlah").value));
+    const msg = $("msgSetor");
+    if(!hasil.ok){ msg.className = "msg err"; msg.textContent = hasil.pesan; return; }
+    simpanData(localStorage, daftar); render();
+    msg.className = "msg ok";
+    msg.textContent = "Tercatat " + formatRupiah(hasil.diterima) + (hasil.selesai ? " — target selesai! 🎉" : " ✅");
+    $("setorJumlah").value = "";
+  };
+
+  $("formBaru").onsubmit = e => {
+    e.preventDefault();
+    const nama = $("baruNama").value, nominal = Number($("baruNominal").value);
+    const awal = Number($("baruAwal").value || 0), tenggat = $("baruTenggat").value;
+    const msg = $("msgBaru");
+    if(daftar.length >= MAKS_TARGET){ msg.className="msg err"; msg.textContent="Maksimal " + MAKS_TARGET + " target."; return; }
+    const err = validasiTargetBaru(nama, nominal, awal, tenggat, hariIni());
+    if(err){ msg.className = "msg err"; msg.textContent = err; return; }
+    daftar.push({id:"t" + Date.now(), nama:nama.trim(), nominal, terkumpul:awal, tenggat});
+    simpanData(localStorage, daftar); render();
+    msg.className = "msg ok"; msg.textContent = "Target ditambahkan ✅";
+    e.target.reset();
+  };
+
+  $("btnDemo").onclick = () => { daftar = dataDemo(hariIni()); simpanData(localStorage, daftar); render(); };
+  render();
+}
+</script>
+</body>
+</html>

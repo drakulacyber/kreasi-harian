@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tebak Kata — Game Kata Indonesia</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
+    color: #f2f2f2; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 12px 28px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  header { text-align: center; margin-bottom: 10px; }
+  header h1 { font-size: 28px; letter-spacing: 1px; }
+  header h1 span { color: #ffd166; }
+  header p { color: #cfe3ea; font-size: 14px; margin-top: 4px; }
+
+  .stats { display: flex; gap: 8px; margin: 12px 0; }
+  .stat {
+    flex: 1; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px; padding: 8px 4px; text-align: center;
+  }
+  .stat b { display: block; font-size: 22px; color: #ffd166; }
+  .stat span { font-size: 11px; color: #cfe3ea; text-transform: uppercase; letter-spacing: .5px; }
+
+  #board { display: grid; gap: 6px; margin: 6px auto 14px; width: max-content; }
+  .row { display: grid; grid-template-columns: repeat(5, 52px); gap: 6px; }
+  .cell {
+    width: 52px; height: 52px; border: 2px solid rgba(255,255,255,.25);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 700; text-transform: uppercase;
+    background: rgba(255,255,255,.05); transition: transform .12s, background .2s;
+  }
+  .cell.filled { border-color: rgba(255,255,255,.6); }
+  .cell.pop { animation: pop .12s ease; }
+  @keyframes pop { 50% { transform: scale(1.12); } }
+  .cell.green  { background: #2ea44f; border-color: #2ea44f; color: #fff; }
+  .cell.yellow { background: #d9a400; border-color: #d9a400; color: #fff; }
+  .cell.gray   { background: #5a6672; border-color: #5a6672; color: #e8e8e8; }
+  .cell.hint   { outline: 3px solid #ffd166; }
+  .row.shake { animation: shake .35s ease; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+
+  #toast {
+    min-height: 24px; text-align: center; font-weight: 600; font-size: 15px;
+    margin-bottom: 8px; color: #ffd166;
+  }
+  #message {
+    display: none; text-align: center; background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  #message h2 { font-size: 20px; margin-bottom: 4px; }
+  #message p { font-size: 14px; color: #dfeef3; }
+
+  #keyboard { display: grid; gap: 6px; }
+  .krow { display: flex; gap: 5px; justify-content: center; }
+  .key {
+    flex: 1; max-width: 44px; height: 52px; border: none; border-radius: 7px;
+    background: #8b98a5; color: #fff; font-size: 15px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase;
+  }
+  .key.wide { max-width: 66px; font-size: 12px; }
+  .key:active { filter: brightness(1.25); }
+  .key.green  { background: #2ea44f; }
+  .key.yellow { background: #d9a400; }
+  .key.gray   { background: #3d4750; color: #b9c4cc; }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    flex: 1; border: none; border-radius: 10px; padding: 12px 8px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .btn.primary { background: #ffd166; color: #20303a; }
+  .btn.ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  details { margin-top: 16px; background: rgba(255,255,255,.07); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.55; color: #dfeef3; }
+  details summary { cursor: pointer; font-weight: 700; color: #ffd166; }
+  footer { margin-top: 16px; text-align: center; font-size: 12px; color: #9fb8c2; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TEBAK <span>KATA</span></h1>
+    <p>Game tebak kata Bahasa Indonesia — 5 huruf, 6 kesempatan.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="stMain">0</b><span>Main</span></div>
+    <div class="stat"><b id="stMenang">0</b><span>Menang</span></div>
+    <div class="stat"><b id="stBeruntun">0</b><span>Beruntun</span></div>
+    <div class="stat"><b id="stSkor">0</b><span>Skor</span></div>
+  </div>
+
+  <div id="board"></div>
+  <div id="toast"></div>
+
+  <div id="message">
+    <h2 id="msgTitle"></h2>
+    <p id="msgBody"></p>
+  </div>
+
+  <div id="keyboard"></div>
+
+  <div class="actions">
+    <button class="btn ghost" id="btnHint">💡 Petunjuk</button>
+    <button class="btn primary" id="btnBaru">Kata Baru</button>
+  </div>
+
+  <details>
+    <summary>Cara main</summary>
+    <p>Ketik tebakan 5 huruf lalu tekan ENTER. Warna kotaknya memberi petunjuk:</p>
+    <p>🟢 <b>Hijau</b> — huruf benar dan posisi benar.<br>
+       🟡 <b>Kuning</b> — huruf ada di kata, tapi posisi salah.<br>
+       ⚫ <b>Abu-abu</b> — huruf tidak ada di kata.</p>
+    <p>Menang kalau menebak dalam 6 kali percobaan. Makin cepat menebak, makin besar skor. Tombol Petunjuk membuka 1 huruf yang benar (sekali per ronde). Bisa main pakai keyboard HP di layar atau keyboard fisik.</p>
+  </details>
+
+  <footer>48 kata demo Bahasa Indonesia • Data tersimpan di HP kamu saja (localStorage)</footer>
+</div>
+
+<script>
+"use strict";
+// Daftar kata rahasia (5 huruf, Bahasa Indonesia, fiktif/demo — bukan data pribadi).
+const WORDS = [
+  "PAGAR","BUNGA","KURSI","LAMPU","PINTU","TAMAN","RUMAH","MOBIL","MOTOR",
+  "TULIS","ANGKA","SUARA","PUISI","SABUN","MULUT","LEHER","PERUT","LUTUT",
+  "SAYUR","JERUK","MELON","GARAM","TOMAT","BAYAM","TIMUN","TALAS","TELUR",
+  "BAKSO","TIKUS","BEBEK","ELANG","SINGA","GAJAH","ZEBRA","PANDA","KOALA",
+  "TUPAI","HUJAN","PANAS","ANGIN","BULAN","DANAU","HUTAN","PASIR","TANAH",
+  "SALJU","PETIR","JAKET","KOMIK","NOVEL","KORAN","RADIO","MOUSE","KIPAS",
+  "GELAS","GARPU","PISAU","EMBER","KASUR","KUNCI","KOLAM","SUMUR","JALAN",
+  "PASAR","SEDIH","MARAH","TAKUT","RAJIN","MALAS","CEPAT","BESAR","KECIL",
+  "LEBAR","BULAT","KOTAK","MERAH","HIJAU","PUTIH","HITAM"
+];
+const ROWS = 6, COLS = 5;
+const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+
+// ---- Logika inti (murni, bisa diuji) ----
+function evaluateGuess(guess, target) {
+  const res = Array(COLS).fill("gray");
+  const remaining = {};
+  for (let i = 0; i < COLS; i++) {
+    if (guess[i] === target[i]) res[i] = "green";
+    else remaining[target[i]] = (remaining[target[i]] || 0) + 1;
+  }
+  for (let i = 0; i < COLS; i++) {
+    if (res[i] === "green") continue;
+    const ch = guess[i];
+    if (remaining[ch] > 0) { res[i] = "yellow"; remaining[ch]--; }
+  }
+  return res;
+}
+function scoreForWin(attemptsUsed) { // attemptsUsed 1..6
+  return Math.max(10, 100 - (attemptsUsed - 1) * 15);
+}
+function pickWord(used) {
+  const pool = WORDS.filter(w => !used.includes(w));
+  const list = pool.length ? pool : WORDS.slice();
+  if (!pool.length) used.length = 0;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+// ---- State ----
+let target = "", row = 0, col = 0, over = false, hintUsed = false;
+let grid = [];
+let usedWords = [];
+let stats = { main: 0, menang: 0, beruntun: 0, skor: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem("tebakKataStats") || "null");
+  if (saved) stats = saved;
+  usedWords = JSON.parse(localStorage.getItem("tebakKataUsed") || "[]");
+} catch (e) { /* localStorage tidak tersedia — main tanpa simpan */ }
+function saveStats() {
+  try {
+    localStorage.setItem("tebakKataStats", JSON.stringify(stats));
+    localStorage.setItem("tebakKataUsed", JSON.stringify(usedWords));
+  } catch (e) {}
+}
+
+// ---- UI ----
+const boardEl = document.getElementById("board");
+const toastEl = document.getElementById("toast");
+const msgEl = document.getElementById("message");
+function buildBoard() {
+  boardEl.innerHTML = "";
+  grid = [];
+  for (let r = 0; r < ROWS; r++) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "row";
+    const cells = [];
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      rowEl.appendChild(cell);
+      cells.push(cell);
+    }
+    boardEl.appendChild(rowEl);
+    grid.push(cells);
+  }
+}
+function buildKeyboard() {
+  const kb = document.getElementById("keyboard");
+  kb.innerHTML = "";
+  KEY_ROWS.forEach((letters, ri) => {
+    const rEl = document.createElement("div");
+    rEl.className = "krow";
+    if (ri === 2) {
+      const enter = document.createElement("button");
+      enter.className = "key wide"; enter.textContent = "ENTER";
+      enter.onclick = () => pressKey("ENTER");
+      rEl.appendChild(enter);
+    }
+    letters.split("").forEach(ch => {
+      const b = document.createElement("button");
+      b.className = "key"; b.textContent = ch; b.dataset.key = ch;
+      b.onclick = () => pressKey(ch);
+      rEl.appendChild(b);
+    });
+    if (ri === 2) {
+      const del = document.createElement("button");
+      del.className = "key wide"; del.textContent = "⌫";
+      del.onclick = () => pressKey("BACKSPACE");
+      rEl.appendChild(del);
+    }
+    kb.appendChild(rEl);
+  });
+}
+function paintKey(ch, color) {
+  const b = document.querySelector(`[data-key="${ch}"]`);
+  if (!b) return;
+  const rank = { gray: 1, yellow: 2, green: 3 };
+  if (!b.dataset.color || rank[color] > rank[b.dataset.color]) {
+    b.classList.remove("green", "yellow", "gray");
+    b.classList.add(color);
+    b.dataset.color = color;
+  }
+}
+function toast(text) {
+  toastEl.textContent = text;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toastEl.textContent = ""; }, 2200);
+}
+function renderStats() {
+  document.getElementById("stMain").textContent = stats.main;
+  document.getElementById("stMenang").textContent = stats.menang;
+  document.getElementById("stBeruntun").textContent = stats.beruntun;
+  document.getElementById("stSkor").textContent = stats.skor;
+}
+function currentGuess() {
+  return grid[row].map(c => c.textContent).join("");
+}
+function pressKey(key) {
+  if (over) return;
+  if (key === "BACKSPACE") {
+    if (col > 0) { col--; grid[row][col].textContent = ""; grid[row][col].classList.remove("filled"); }
+    return;
+  }
+  if (key === "ENTER") { submitGuess(); return; }
+  if (/^[A-Z]$/.test(key) && col < COLS) {
+    const cell = grid[row][col];
+    cell.textContent = key;
+    cell.classList.add("filled", "pop");
+    setTimeout(() => cell.classList.remove("pop"), 130);
+    col++;
+  }
+}
+function submitGuess() {
+  const guess = currentGuess();
+  if (guess.length < COLS) {
+    boardEl.children[row].classList.add("shake");
+    setTimeout(() => boardEl.children[row].classList.remove("shake"), 400);
+    toast("Kata harus 5 huruf!");
+    return;
+  }
+  const res = evaluateGuess(guess, target);
+  for (let i = 0; i < COLS; i++) {
+    grid[row][i].classList.add(res[i]);
+    paintKey(guess[i], res[i]);
+  }
+  if (guess === target) return endGame(true);
+  row++; col = 0;
+  if (row >= ROWS) return endGame(false);
+}
+function endGame(won) {
+  over = true;
+  stats.main++;
+  let extra = "";
+  if (won) {
+    const pts = scoreForWin(row + 1);
+    stats.menang++;
+    stats.beruntun++;
+    stats.skor += pts;
+    extra = ` +${pts} poin`;
+  } else {
+    stats.beruntun = 0;
+  }
+  saveStats(); renderStats();
+  document.getElementById("msgTitle").textContent = won
+    ? `🎉 Benar! Kata itu "${target}"`
+    : `😅 Belum ketemu — kata itu "${target}"`;
+  document.getElementById("msgBody").textContent = won
+    ? `Kamu menebaknya dalam ${row + 1} percobaan.${extra} Tekan "Kata Baru" untuk ronde berikutnya.`
+    : `Coba lagi di ronde berikutnya — tekan "Kata Baru".`;
+  msgEl.style.display = "block";
+  document.getElementById("btnHint").disabled = true;
+}
+function newGame() {
+  target = pickWord(usedWords);
+  usedWords.push(target);
+  if (usedWords.length > WORDS.length) usedWords = usedWords.slice(-WORDS.length);
+  saveStats();
+  row = 0; col = 0; over = false; hintUsed = false;
+  msgEl.style.display = "none";
+  document.getElementById("btnHint").disabled = false;
+  document.querySelectorAll(".key").forEach(k => {
+    k.classList.remove("green", "yellow", "gray");
+    delete k.dataset.color;
+  });
+  buildBoard();
+}
+document.getElementById("btnBaru").onclick = newGame;
+document.getElementById("btnHint").onclick = () => {
+  if (over || hintUsed) return;
+  const hidden = [];
+  for (let i = 0; i < COLS; i++) {
+    if (!grid[row][i].classList.contains("green")) hidden.push(i);
+  }
+  if (!hidden.length) return;
+  const pos = hidden[Math.floor(Math.random() * hidden.length)];
+  grid[row][pos].textContent = target[pos];
+  grid[row][pos].classList.add("filled", "hint");
+  col = Math.max(col, pos + 1);
+  hintUsed = true;
+  document.getElementById("btnHint").disabled = true;
+  toast(`Petunjuk: huruf ke-${pos + 1} adalah "${target[pos]}"`);
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter") pressKey("ENTER");
+  else if (e.key === "Backspace") pressKey("BACKSPACE");
+  else if (/^[a-zA-Z]$/.test(e.key)) pressKey(e.key.toUpperCase());
+});
+
+buildBoard();
+buildKeyboard();
+renderStats();
+newGame();
+</script>
+</body>
+</html>

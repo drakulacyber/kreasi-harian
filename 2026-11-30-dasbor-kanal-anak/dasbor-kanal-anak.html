@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dasbor Kanal Anak — Pantau Kanal &amp; Stok Video</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff7e8; color: #2b2118; min-height: 100vh; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 14px 40px; }
+  header { background: #ff8f1f; color: #fff; border-radius: 16px; padding: 20px 22px; box-shadow: 0 4px 14px rgba(255,143,31,.35); }
+  header h1 { font-size: 1.5rem; line-height: 1.25; }
+  header p { opacity: .95; margin-top: 6px; font-size: .95rem; }
+  .badge { display: inline-block; background: #fff; color: #d35400; font-weight: 700; font-size: .75rem; padding: 3px 10px; border-radius: 999px; margin-top: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: #fff; border: 1px solid #f0dcc0; border-radius: 14px; padding: 14px 12px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.05); }
+  .stat .num { font-size: 1.6rem; font-weight: 800; color: #e67e00; }
+  .stat .lbl { font-size: .8rem; color: #8a6d4b; margin-top: 2px; }
+  .card { background: #fff; border: 1px solid #f0dcc0; border-radius: 14px; padding: 16px; margin-top: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.05); }
+  .card h2 { font-size: 1.05rem; margin-bottom: 10px; }
+  .progress-wrap { background: #fdeeda; border-radius: 999px; height: 18px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #ffb347, #ff8f1f); border-radius: 999px; transition: width .3s; }
+  .progress-txt { font-size: .85rem; color: #8a6d4b; margin-top: 6px; }
+  canvas { width: 100%; height: 180px; display: block; }
+  .chart-note { font-size: .8rem; color: #8a6d4b; margin-top: 6px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filters button { border: 1px solid #e8cfa8; background: #fff8ec; color: #7a5a33; padding: 7px 14px; border-radius: 999px; font-size: .9rem; cursor: pointer; }
+  .filters button.aktif { background: #ff8f1f; color: #fff; border-color: #ff8f1f; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid #f3e3c8; vertical-align: top; }
+  th { color: #8a6d4b; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .status { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+  .status.terbit { background: #dcf5dd; color: #1e7d32; }
+  .status.terjadwal { background: #dbeafe; color: #1d4ed8; }
+  .status.stok { background: #fef3c7; color: #92400e; }
+  .mini { border: none; background: #ff8f1f; color: #fff; padding: 5px 10px; border-radius: 8px; font-size: .8rem; cursor: pointer; margin-right: 4px; }
+  .mini.hapus { background: #fff; color: #c0392b; border: 1px solid #e8b4ac; }
+  .kosong { text-align: center; color: #8a6d4b; padding: 18px 0; }
+  form.tambah { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+  form.tambah input, form.tambah select { padding: 10px; border: 1px solid #e8cfa8; border-radius: 10px; font-size: .95rem; width: 100%; background: #fffdf8; }
+  form.tambah button { grid-column: 1 / -1; background: #ff8f1f; color: #fff; border: none; padding: 11px; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .pesan { font-size: .9rem; margin-top: 8px; min-height: 1.2em; }
+  .pesan.ok { color: #1e7d32; } .pesan.err { color: #c0392b; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 8px; }
+  .foot button { background: none; border: 1px solid #e8cfa8; color: #8a6d4b; padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: .9rem; }
+  .foot small { color: #a98f68; }
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    form.tambah { grid-template-columns: 1fr 1fr; }
+    th:nth-child(4), td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📺 Dasbor Kanal Anak</h1>
+    <p>Pantau kanal &ldquo;Animasi Anak &amp; Belajar&rdquo;: video terbit, jadwal upload, stok siap tayang, dan tayangan 7 hari terakhir.</p>
+    <span class="badge">DATA DEMO (FIKTIF) — bukan data kanal sungguhan</span>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="stTerbit">0</div><div class="lbl">Video Terbit</div></div>
+    <div class="stat"><div class="num" id="stStok">0</div><div class="lbl">Stok Siap Tayang</div></div>
+    <div class="stat"><div class="num" id="stTayang">0</div><div class="lbl">Tayangan (demo)</div></div>
+    <div class="stat"><div class="num" id="stPelanggan">0</div><div class="lbl">Pelanggan (demo)</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🎯 Progres Stok Video</h2>
+    <div class="progress-wrap"><div class="progress-bar" id="barStok" style="width:0%"></div></div>
+    <div class="progress-txt" id="txtStok"></div>
+  </div>
+
+  <div class="card">
+    <h2>📈 Tayangan 7 Hari Terakhir (demo)</h2>
+    <canvas id="grafik" width="880" height="180"></canvas>
+    <div class="chart-note">Grafik digambar langsung di halaman, tanpa internet. Angka hanya contoh.</div>
+  </div>
+
+  <div class="card">
+    <h2>🗂️ Daftar Video</h2>
+    <div class="filters" id="filterBar">
+      <button data-f="semua" class="aktif">Semua</button>
+      <button data-f="terbit">Terbit</button>
+      <button data-f="terjadwal">Terjadwal</button>
+      <button data-f="stok">Stok</button>
+    </div>
+    <table>
+      <thead><tr><th>Judul</th><th>Tanggal</th><th>Status</th><th>Tayangan</th><th>Aksi</th></tr></thead>
+      <tbody id="tabelVideo"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>➕ Tambah Video ke Daftar</h2>
+    <form class="tambah" id="formTambah">
+      <input id="inJudul" type="text" placeholder="Judul video (contoh: Kelinci Belajar Berbagi)" maxlength="80">
+      <input id="inTanggal" type="date">
+      <input id="inDurasi" type="text" placeholder="Durasi (contoh: 2:15)" maxlength="8">
+      <select id="inStatus">
+        <option value="stok">Stok</option>
+        <option value="terjadwal">Terjadwal</option>
+        <option value="terbit">Terbit</option>
+      </select>
+      <button type="submit">Simpan Video</button>
+    </form>
+    <div class="pesan" id="pesanForm"></div>
+  </div>
+
+  <div class="foot">
+    <small>Data tersimpan di perangkat ini (localStorage). Satu file HTML, bisa dibuka tanpa internet.</small>
+    <button id="btnReset" type="button">↺ Kembalikan Data Demo</button>
+  </div>
+</div>
+
+<script>
+/* ===== Logika murni (bisa diuji di Node tanpa DOM) ===== */
+const TARGET_STOK = 24;
+const KUNCI_SIMPAAN = "dasborKanalAnak_v1";
+
+function seedVideos() {
+  return [
+    { id: 1, judul: "Kelinci Belajar Minta Maaf", tanggal: "2026-11-30", durasi: "2:10", status: "terbit", tayangan: 148 },
+    { id: 2, judul: "Kancil dan Buaya yang Baik Hati", tanggal: "2026-11-29", durasi: "2:32", status: "terbit", tayangan: 203 },
+    { id: 3, judul: "Beruang Belajar Berbagi Madu", tanggal: "2026-11-29", durasi: "1:58", status: "terbit", tayangan: 97 },
+    { id: 4, judul: "Kucing Belajar Menyikat Gigi", tanggal: "2026-11-28", durasi: "2:05", status: "terbit", tayangan: 176 },
+    { id: 5, judul: "Ayam Belajar Bangun Pagi", tanggal: "2026-11-28", durasi: "2:20", status: "terbit", tayangan: 121 },
+    { id: 6, judul: "Gajah Belajar Berterima Kasih", tanggal: "2026-11-30", durasi: "2:15", status: "terjadwal", tayangan: 0 },
+    { id: 7, judul: "Kupu-Kupu Belajar Bersabar", tanggal: "2026-12-01", durasi: "2:40", status: "terjadwal", tayangan: 0 },
+    { id: 8, judul: "Bebek Belajar Berenang", tanggal: "", durasi: "2:02", status: "stok", tayangan: 0 },
+    { id: 9, judul: "Singa Belajar Mendengarkan", tanggal: "", durasi: "2:28", status: "stok", tayangan: 0 },
+    { id: 10, judul: "Semut Belajar Kerja Sama", tanggal: "", durasi: "1:47", status: "stok", tayangan: 0 }
+  ];
+}
+
+function seedTayanganHarian() {
+  return [86, 132, 121, 97, 203, 176, 148]; // 7 hari terakhir, demo
+}
+
+function computeStats(videos) {
+  const terbit = videos.filter(v => v.status === "terbit");
+  const stok = videos.filter(v => v.status === "stok");
+  const totalTayangan = videos.reduce((s, v) => s + (v.tayangan || 0), 0);
+  return {
+    terbit: terbit.length,
+    stok: stok.length,
+    terjadwal: videos.filter(v => v.status === "terjadwal").length,
+    total: videos.length,
+    tayangan: totalTayangan,
+    pelanggan: 214 // demo
+  };
+}
+
+function stockProgress(videos, target) {
+  const siap = videos.filter(v => v.status === "stok" || v.status === "terjadwal").length;
+  const persen = Math.min(100, Math.round(siap / target * 100));
+  return { siap: siap, target: target, persen: persen, kurang: Math.max(0, target - siap) };
+}
+
+function filterVideos(videos, filter) {
+  if (filter === "semua") return videos.slice();
+  return videos.filter(v => v.status === filter);
+}
+
+function validasiVideo(data) {
+  if (!data.judul || !data.judul.trim()) return "Judul video wajib diisi.";
+  if (data.judul.trim().length > 80) return "Judul maksimal 80 karakter.";
+  if (data.status === "terjadwal" && !data.tanggal) return "Video terjadwal wajib punya tanggal tayang.";
+  if (data.durasi && !/^\d{1,2}:\d{2}$/.test(data.durasi.trim())) return "Durasi harus format m:dd, contoh 2:15.";
+  return null;
+}
+
+function addVideo(videos, data) {
+  const err = validasiVideo(data);
+  if (err) return { ok: false, error: err };
+  const idBaru = videos.reduce((m, v) => Math.max(m, v.id), 0) + 1;
+  const item = {
+    id: idBaru,
+    judul: data.judul.trim(),
+    tanggal: data.tanggal || "",
+    durasi: data.durasi ? data.durasi.trim() : "2:00",
+    status: data.status,
+    tayangan: data.status === "terbit" ? 0 : 0
+  };
+  return { ok: true, videos: videos.concat([item]), item: item };
+}
+
+function markPublished(videos, id) {
+  let ketemu = false;
+  const hasil = videos.map(v => {
+    if (v.id === id) { ketemu = true; return Object.assign({}, v, { status: "terbit" }); }
+    return v;
+  });
+  return { ok: ketemu, videos: hasil };
+}
+
+function removeVideo(videos, id) {
+  const hasil = videos.filter(v => v.id !== id);
+  return { ok: hasil.length !== videos.length, videos: hasil };
+}
+
+function formatViews(n) {
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(".", ",") + " rb";
+  return String(n);
+}
+
+function labelStatus(status) {
+  return status === "terbit" ? "Terbit" : status === "terjadwal" ? "Terjadwal" : "Stok";
+}
+
+/* ===== Lapisan DOM (hanya jalan di browser) ===== */
+if (typeof document !== "undefined" && typeof localStorage !== "undefined") {
+  let videos = loadVideos();
+  let filterAktif = "semua";
+
+  function loadVideos() {
+    try {
+      const raw = localStorage.getItem(KUNCI_SIMPAAN);
+      if (raw) { const d = JSON.parse(raw); if (Array.isArray(d) && d.length) return d; }
+    } catch (e) {}
+    return seedVideos();
+  }
+  function simpan() { try { localStorage.setItem(KUNCI_SIMPAAN, JSON.stringify(videos)); } catch (e) {} }
+
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    const st = computeStats(videos);
+    $("stTerbit").textContent = st.terbit;
+    $("stStok").textContent = st.stok;
+    $("stTayang").textContent = formatViews(st.tayangan);
+    $("stPelanggan").textContent = st.pelanggan;
+    const prog = stockProgress(videos, TARGET_STOK);
+    $("barStok").style.width = prog.persen + "%";
+    $("txtStok").textContent = prog.siap + " dari " + prog.target + " video siap (" + prog.persen + "%)" +
+      (prog.kurang > 0 ? " — kurang " + prog.kurang + " lagi." : " — target tercapai! 🎉");
+    gambarGrafik();
+    const daftar = filterVideos(videos, filterAktif);
+    const tb = $("tabelVideo");
+    if (!daftar.length) {
+      tb.innerHTML = '<tr><td colspan="5" class="kosong">Belum ada video pada filter ini.</td></tr>';
+      return;
+    }
+    tb.innerHTML = daftar.map(v => {
+      const aksi = v.status !== "terbit"
+        ? '<button class="mini" data-terbit="' + v.id + '">Tandai Terbit</button>'
+        : "";
+      return "<tr><td>" + esc(v.judul) + "<br><small style='color:#a98f68'>" + esc(v.durasi) + "</small></td>" +
+        "<td>" + (v.tanggal || "—") + "</td>" +
+        "<td><span class='status " + v.status + "'>" + labelStatus(v.status) + "</span></td>" +
+        "<td>" + (v.status === "terbit" ? formatViews(v.tayangan) : "—") + "</td>" +
+        "<td>" + aksi + '<button class="mini hapus" data-hapus="' + v.id + '">Hapus</button></td></tr>';
+    }).join("");
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function gambarGrafik() {
+    const cv = $("grafik");
+    const ctx = cv.getContext("2d");
+    const data = seedTayanganHarian();
+    const W = cv.width, H = cv.height, pad = 28;
+    ctx.clearRect(0, 0, W, H);
+    const maks = Math.max.apply(null, data) * 1.15;
+    const bw = (W - pad * 2) / data.length;
+    const labelHari = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+    data.forEach((nilai, i) => {
+      const tinggi = (nilai / maks) * (H - pad * 2 - 20);
+      const x = pad + i * bw + bw * 0.18;
+      const y = H - pad - tinggi;
+      ctx.fillStyle = i === data.length - 1 ? "#ff8f1f" : "#ffc46b";
+      ctx.beginPath();
+      ctx.roundRect(x, y, bw * 0.64, tinggi, 6);
+      ctx.fill();
+      ctx.fillStyle = "#2b2118";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(nilai), x + bw * 0.32, y - 6);
+      ctx.fillStyle = "#8a6d4b";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.fillText(labelHari[i], x + bw * 0.32, H - 10);
+    });
+  }
+
+  document.querySelectorAll("#filterBar button").forEach(b => {
+    b.addEventListener("click", () => {
+      filterAktif = b.getAttribute("data-f");
+      document.querySelectorAll("#filterBar button").forEach(x => x.classList.remove("aktif"));
+      b.classList.add("aktif");
+      render();
+    });
+  });
+
+  $("tabelVideo").addEventListener("click", e => {
+    const t = e.target;
+    const idTerbit = t.getAttribute("data-terbit");
+    const idHapus = t.getAttribute("data-hapus");
+    if (idTerbit) {
+      const r = markPublished(videos, Number(idTerbit));
+      if (r.ok) { videos = r.videos; simpan(); render(); }
+    } else if (idHapus) {
+      const r = removeVideo(videos, Number(idHapus));
+      if (r.ok) { videos = r.videos; simpan(); render(); }
+    }
+  });
+
+  $("formTambah").addEventListener("submit", e => {
+    e.preventDefault();
+    const pesan = $("pesanForm");
+    const r = addVideo(videos, {
+      judul: $("inJudul").value,
+      tanggal: $("inTanggal").value,
+      durasi: $("inDurasi").value,
+      status: $("inStatus").value
+    });
+    if (!r.ok) { pesan.textContent = r.error; pesan.className = "pesan err"; return; }
+    videos = r.videos; simpan(); render();
+    pesan.textContent = "Video \"" + r.item.judul + "\" tersimpan sebagai " + labelStatus(r.item.status) + ".";
+    pesan.className = "pesan ok";
+    $("inJudul").value = ""; $("inTanggal").value = ""; $("inDurasi").value = "";
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    videos = seedVideos(); simpan(); render();
+    const pesan = $("pesanForm");
+    pesan.textContent = "Data demo dikembalikan seperti semula.";
+    pesan.className = "pesan ok";
+  });
+
+  render();
+}
+</script>
+</body>
+</html>

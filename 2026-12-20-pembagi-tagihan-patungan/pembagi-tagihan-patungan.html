@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pembagi Tagihan Patungan</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:#0f172a; color:#e2e8f0; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 26px; margin: 8px 0 4px; }
+  .demo { display:inline-block; background:#f59e0b; color:#1c1005; font-weight:700; font-size:12px; padding:3px 10px; border-radius:999px; }
+  .sub { color:#94a3b8; margin: 8px 0 18px; font-size:14px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #334155; }
+  .row:last-child { border-bottom:none; }
+  .total { font-size:20px; font-weight:800; color:#38bdf8; }
+  .perorang { font-size:30px; font-weight:800; color:#4ade80; }
+  label { font-size:13px; color:#94a3b8; display:block; margin:10px 0 4px; }
+  input, select { width:100%; padding:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#e2e8f0; font-size:15px; }
+  .inline { display:flex; gap:8px; } .inline > * { flex:1; }
+  button { cursor:pointer; border:none; border-radius:8px; padding:10px 14px; font-weight:700; font-size:14px; background:#0284c7; color:#fff; }
+  button:hover { background:#0369a1; }
+  button.hapus { background:#7f1d1d; padding:6px 10px; font-size:13px; }
+  button.abu { background:#475569; }
+  .tambah { width:100%; margin-top:12px; }
+  .pesan { min-height:20px; font-size:13px; margin-top:10px; }
+  .pesan.error { color:#f87171; } .pesan.ok { color:#4ade80; }
+  .transfer { background:#052e16; border:1px solid #166534; border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .kecil { font-size:13px; color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="demo">DATA DEMO — nama &amp; angka fiktif</span>
+  <h1>Pembagi Tagihan Patungan</h1>
+  <p class="sub">Bagi tagihan makan bersama secara rata. Satu orang nalangin dulu, yang lain transfer bagian masing-masing ke dia. Data tersimpan otomatis di perangkat ini (localStorage), tanpa internet.</p>
+
+  <div class="card">
+    <h2>Ringkasan</h2>
+    <div class="row"><span>Subtotal item</span><strong id="rSubtotal">-</strong></div>
+    <div class="row"><span id="rPajakLabel">Pajak (10%)</span><strong id="rPajak">-</strong></div>
+    <div class="row"><span id="rLayananLabel">Biaya layanan (5%)</span><strong id="rLayanan">-</strong></div>
+    <div class="row"><span>Diskon</span><strong id="rDiskon">-</strong></div>
+    <div class="row"><span>Total akhir</span><span class="total" id="rTotal">-</span></div>
+    <div class="row"><span>Dibagi ke</span><strong id="rJumlahOrang">-</strong></div>
+    <div class="row"><span>Bayar per orang</span><span class="perorang" id="rPerOrang">-</span></div>
+    <p class="kecil" id="rPembulatan"></p>
+    <h2 style="margin-top:16px">Siapa transfer ke siapa</h2>
+    <div id="daftarTransfer"></div>
+    <div class="inline" style="margin-top:12px">
+      <button id="btnSalin" type="button">Salin Ringkasan</button>
+      <button id="btnReset" type="button" class="abu">Kembalikan Data Demo</button>
+    </div>
+    <p class="pesan" id="pesan"></p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Item Tagihan</h2>
+      <div id="daftarItem"></div>
+      <label for="itemNama">Nama item</label>
+      <input id="itemNama" type="text" placeholder="Contoh: Kopi" maxlength="60">
+      <label for="itemHarga">Harga (Rp)</label>
+      <input id="itemHarga" type="number" min="1" step="500" placeholder="Contoh: 20000">
+      <button id="btnTambahItem" class="tambah" type="button">+ Tambah Item</button>
+    </div>
+
+    <div class="card">
+      <h2>Orang &amp; Pengaturan</h2>
+      <div id="daftarOrang"></div>
+      <label for="orangNama">Nama orang baru</label>
+      <input id="orangNama" type="text" placeholder="Contoh: Eka" maxlength="40">
+      <button id="btnTambahOrang" class="tambah" type="button">+ Tambah Orang</button>
+      <label for="pilihPembayar">Pembayar (yang nalangin)</label>
+      <select id="pilihPembayar"></select>
+      <div class="inline">
+        <div><label for="inPajak">Pajak % (0–30)</label><input id="inPajak" type="number" min="0" max="30" step="1"></div>
+        <div><label for="inLayanan">Layanan % (0–30)</label><input id="inLayanan" type="number" min="0" max="30" step="1"></div>
+      </div>
+      <label for="inDiskon">Diskon (Rp)</label>
+      <input id="inDiskon" type="number" min="0" step="1000">
+      <button id="btnPengaturan" class="tambah" type="button">Terapkan Pengaturan</button>
+    </div>
+  </div>
+  <p class="kecil">Kreasi harian 20 Des 2026. Semua nama &amp; angka contoh fiktif — ganti dengan tagihan aslimu. Pembulatan per orang ke atas kelipatan Rp100 supaya tidak ada yang kurang bayar.</p>
+</div>
+
+<script>
+"use strict";
+var KUNCI_SIMPAN = "pembagi-tagihan-patungan-v1";
+
+function dataDemo() {
+  return {
+    orang: [
+      { id: "o1", nama: "Andi" }, { id: "o2", nama: "Budi" },
+      { id: "o3", nama: "Citra" }, { id: "o4", nama: "Dedi" }
+    ],
+    pembayarId: "o1",
+    items: [
+      { id: "i1", nama: "Makanan", harga: 180000 },
+      { id: "i2", nama: "Minuman", harga: 60000 },
+      { id: "i3", nama: "Camilan", harga: 40000 }
+    ],
+    pajakPersen: 10, layananPersen: 5, diskon: 0
+  };
+}
+
+function formatRupiah(n) {
+  var negatif = n < 0;
+  var s = String(Math.round(Math.abs(n)));
+  var hasil = "";
+  while (s.length > 3) { hasil = "." + s.slice(-3) + hasil; s = s.slice(0, -3); }
+  return (negatif ? "-Rp" : "Rp") + s + hasil;
+}
+
+function hitungRingkasan(state) {
+  var subtotal = state.items.reduce(function (a, it) { return a + it.harga; }, 0);
+  var pajak = Math.round(subtotal * state.pajakPersen / 100);
+  var layanan = Math.round(subtotal * state.layananPersen / 100);
+  var diskon = Math.min(Math.max(0, state.diskon), subtotal + pajak + layanan);
+  var total = subtotal + pajak + layanan - diskon;
+  var n = state.orang.length;
+  var perOrangMentah = n > 0 ? total / n : 0;
+  var perOrang = total > 0 && n > 0 ? Math.ceil(perOrangMentah / 100) * 100 : 0;
+  var terkumpul = perOrang * n;
+  return {
+    subtotal: subtotal, pajak: pajak, layanan: layanan, diskon: diskon,
+    total: total, jumlahOrang: n, perOrangMentah: perOrangMentah,
+    perOrang: perOrang, terkumpul: terkumpul, selisihPembulatan: terkumpul - total
+  };
+}
+
+function daftarTransfer(state) {
+  var r = hitungRingkasan(state);
+  var pembayar = state.orang.filter(function (o) { return o.id === state.pembayarId; })[0];
+  if (!pembayar || r.perOrang <= 0) return [];
+  return state.orang
+    .filter(function (o) { return o.id !== state.pembayarId; })
+    .map(function (o) { return { dari: o.nama, ke: pembayar.nama, jumlah: r.perOrang }; });
+}
+
+function idBaru(prefix, daftar) {
+  var maks = 0;
+  daftar.forEach(function (x) {
+    var angka = parseInt(String(x.id).replace(/^\D+/, ""), 10);
+    if (!isNaN(angka) && angka > maks) maks = angka;
+  });
+  return prefix + (maks + 1);
+}
+
+function tambahItem(state, nama, harga) {
+  nama = String(nama == null ? "" : nama).trim();
+  harga = Number(harga);
+  if (!nama) return { ok: false, pesan: "Nama item tidak boleh kosong." };
+  if (!isFinite(harga) || harga <= 0) return { ok: false, pesan: "Harga item harus lebih dari Rp0." };
+  state.items.push({ id: idBaru("i", state.items), nama: nama, harga: Math.round(harga) });
+  return { ok: true, pesan: "Item \"" + nama + "\" ditambahkan." };
+}
+
+function hapusItem(state, id) {
+  var sebelum = state.items.length;
+  state.items = state.items.filter(function (it) { return it.id !== id; });
+  return state.items.length < sebelum
+    ? { ok: true, pesan: "Item dihapus." }
+    : { ok: false, pesan: "Item tidak ditemukan." };
+}
+
+function tambahOrang(state, nama) {
+  nama = String(nama == null ? "" : nama).trim();
+  if (!nama) return { ok: false, pesan: "Nama orang tidak boleh kosong." };
+  var duplikat = state.orang.some(function (o) { return o.nama.toLowerCase() === nama.toLowerCase(); });
+  if (duplikat) return { ok: false, pesan: "Nama \"" + nama + "\" sudah ada." };
+  state.orang.push({ id: idBaru("o", state.orang), nama: nama });
+  return { ok: true, pesan: nama + " ditambahkan." };
+}
+
+function hapusOrang(state, id) {
+  if (state.orang.length <= 1) return { ok: false, pesan: "Minimal harus ada 1 orang." };
+  var sebelum = state.orang.length;
+  state.orang = state.orang.filter(function (o) { return o.id !== id; });
+  if (state.orang.length === sebelum) return { ok: false, pesan: "Orang tidak ditemukan." };
+  if (state.pembayarId === id) state.pembayarId = state.orang[0].id;
+  return { ok: true, pesan: "Orang dihapus." };
+}
+
+function terapkanPengaturan(state, pajakPersen, layananPersen, diskon, pembayarId) {
+  pajakPersen = Number(pajakPersen); layananPersen = Number(layananPersen); diskon = Number(diskon);
+  if (!isFinite(pajakPersen) || pajakPersen < 0 || pajakPersen > 30)
+    return { ok: false, pesan: "Pajak harus 0–30%." };
+  if (!isFinite(layananPersen) || layananPersen < 0 || layananPersen > 30)
+    return { ok: false, pesan: "Biaya layanan harus 0–30%." };
+  if (!isFinite(diskon) || diskon < 0)
+    return { ok: false, pesan: "Diskon tidak boleh negatif." };
+  var subtotal = state.items.reduce(function (a, it) { return a + it.harga; }, 0);
+  var maksDiskon = subtotal + Math.round(subtotal * pajakPersen / 100) + Math.round(subtotal * layananPersen / 100);
+  if (diskon > maksDiskon)
+    return { ok: false, pesan: "Diskon melebihi total tagihan (" + formatRupiah(maksDiskon) + ")." };
+  if (pembayarId && !state.orang.some(function (o) { return o.id === pembayarId; }))
+    return { ok: false, pesan: "Pembayar tidak ditemukan." };
+  state.pajakPersen = pajakPersen; state.layananPersen = layananPersen;
+  state.diskon = Math.round(diskon);
+  if (pembayarId) state.pembayarId = pembayarId;
+  return { ok: true, pesan: "Pengaturan diterapkan." };
+}
+
+function validasiData(d) {
+  if (!d || typeof d !== "object") return false;
+  if (!Array.isArray(d.orang) || d.orang.length < 1) return false;
+  if (!Array.isArray(d.items)) return false;
+  var orangOk = d.orang.every(function (o) {
+    return o && typeof o.id === "string" && typeof o.nama === "string" && o.nama.trim() !== "";
+  });
+  var itemOk = d.items.every(function (it) {
+    return it && typeof it.id === "string" && typeof it.nama === "string" &&
+      typeof it.harga === "number" && isFinite(it.harga) && it.harga > 0;
+  });
+  if (!orangOk || !itemOk) return false;
+  if (!d.orang.some(function (o) { return o.id === d.pembayarId; })) return false;
+  if (!(d.pajakPersen >= 0 && d.pajakPersen <= 30)) return false;
+  if (!(d.layananPersen >= 0 && d.layananPersen <= 30)) return false;
+  if (!(typeof d.diskon === "number" && d.diskon >= 0)) return false;
+  return true;
+}
+
+function muatData(storage) {
+  try {
+    var mentah = storage.getItem(KUNCI_SIMPAN);
+    if (!mentah) return dataDemo();
+    var d = JSON.parse(mentah);
+    return validasiData(d) ? d : dataDemo();
+  } catch (e) { return dataDemo(); }
+}
+
+function simpanData(storage, state) {
+  try { storage.setItem(KUNCI_SIMPAN, JSON.stringify(state)); return true; }
+  catch (e) { return false; }
+}
+
+function teksRingkasan(state) {
+  var r = hitungRingkasan(state);
+  var pembayar = state.orang.filter(function (o) { return o.id === state.pembayarId; })[0];
+  var baris = [
+    "Pembagi Tagihan Patungan",
+    "Subtotal: " + formatRupiah(r.subtotal),
+    "Pajak (" + state.pajakPersen + "%): " + formatRupiah(r.pajak),
+    "Biaya layanan (" + state.layananPersen + "%): " + formatRupiah(r.layanan),
+    "Diskon: " + formatRupiah(r.diskon),
+    "Total akhir: " + formatRupiah(r.total),
+    "Dibagi " + r.jumlahOrang + " orang = " + formatRupiah(r.perOrang) + " per orang",
+    "Pembayar: " + (pembayar ? pembayar.nama : "-")
+  ];
+  daftarTransfer(state).forEach(function (t) {
+    baris.push(t.dari + " transfer " + formatRupiah(t.jumlah) + " ke " + t.ke);
+  });
+  return baris.join("\n");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/* ===== UI (hanya di browser) ===== */
+if (typeof document !== "undefined") {
+  var state = muatData(window.localStorage);
+  var el = function (id) { return document.getElementById(id); };
+
+  function tampilPesan(hasil) {
+    var p = el("pesan");
+    p.textContent = hasil.pesan;
+    p.className = "pesan " + (hasil.ok ? "ok" : "error");
+  }
+  function perbarui(hasil) {
+    if (hasil) tampilPesan(hasil);
+    simpanData(window.localStorage, state);
+    render();
+  }
+  function render() {
+    var r = hitungRingkasan(state);
+    el("rSubtotal").textContent = formatRupiah(r.subtotal);
+    el("rPajakLabel").textContent = "Pajak (" + state.pajakPersen + "%)";
+    el("rPajak").textContent = formatRupiah(r.pajak);
+    el("rLayananLabel").textContent = "Biaya layanan (" + state.layananPersen + "%)";
+    el("rLayanan").textContent = formatRupiah(r.layanan);
+    el("rDiskon").textContent = formatRupiah(r.diskon);
+    el("rTotal").textContent = formatRupiah(r.total);
+    el("rJumlahOrang").textContent = r.jumlahOrang + " orang";
+    el("rPerOrang").textContent = formatRupiah(r.perOrang);
+    el("rPembulatan").textContent = r.selisihPembulatan > 0
+      ? "Hasil bagi persis " + formatRupiah(Math.round(r.perOrangMentah)) +
+        " dibulatkan ke atas ke kelipatan Rp100. Total terkumpul " + formatRupiah(r.terkumpul) +
+        " (selisih pembulatan +" + formatRupiah(r.selisihPembulatan) + ")."
+      : "Tidak ada selisih pembulatan — total terkumpul persis sama dengan total akhir.";
+
+    var transfer = daftarTransfer(state);
+    el("daftarTransfer").innerHTML = transfer.length
+      ? transfer.map(function (t) {
+          return '<div class="transfer">' + escapeHtml(t.dari) + " &rarr; " + escapeHtml(t.ke) +
+            " : <strong>" + formatRupiah(t.jumlah) + "</strong></div>";
+        }).join("")
+      : '<p class="kecil">Belum ada yang perlu transfer.</p>';
+
+    el("daftarItem").innerHTML = state.items.length
+      ? state.items.map(function (it) {
+          return '<div class="row"><span>' + escapeHtml(it.nama) + "</span><span><strong>" +
+            formatRupiah(it.harga) + '</strong> <button type="button" class="hapus" data-hapus-item="' +
+            escapeHtml(it.id) + '">Hapus</button></span></div>';
+        }).join("")
+      : '<p class="kecil">Belum ada item.</p>';
+
+    el("daftarOrang").innerHTML = state.orang.map(function (o) {
+      var tanda = o.id === state.pembayarId ? ' <span class="kecil">(pembayar)</span>' : "";
+      return '<div class="row"><span>' + escapeHtml(o.nama) + tanda +
+        '</span><button type="button" class="hapus" data-hapus-orang="' + escapeHtml(o.id) + '">Hapus</button></div>';
+    }).join("");
+
+    el("pilihPembayar").innerHTML = state.orang.map(function (o) {
+      return '<option value="' + escapeHtml(o.id) + '"' +
+        (o.id === state.pembayarId ? " selected" : "") + ">" + escapeHtml(o.nama) + "</option>";
+    }).join("");
+    el("inPajak").value = state.pajakPersen;
+    el("inLayanan").value = state.layananPersen;
+    el("inDiskon").value = state.diskon;
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hapus-item]"), function (b) {
+      b.addEventListener("click", function () { perbarui(hapusItem(state, b.getAttribute("data-hapus-item"))); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hapus-orang]"), function (b) {
+      b.addEventListener("click", function () { perbarui(hapusOrang(state, b.getAttribute("data-hapus-orang"))); });
+    });
+  }
+
+  el("btnTambahItem").addEventListener("click", function () {
+    var hasil = tambahItem(state, el("itemNama").value, el("itemHarga").value);
+    if (hasil.ok) { el("itemNama").value = ""; el("itemHarga").value = ""; }
+    perbarui(hasil);
+  });
+  el("btnTambahOrang").addEventListener("click", function () {
+    var hasil = tambahOrang(state, el("orangNama").value);
+    if (hasil.ok) el("orangNama").value = "";
+    perbarui(hasil);
+  });
+  el("btnPengaturan").addEventListener("click", function () {
+    perbarui(terapkanPengaturan(state, el("inPajak").value, el("inLayanan").value,
+      el("inDiskon").value, el("pilihPembayar").value));
+  });
+  el("pilihPembayar").addEventListener("change", function () {
+    perbarui(terapkanPengaturan(state, state.pajakPersen, state.layananPersen,
+      state.diskon, el("pilihPembayar").value));
+  });
+  el("btnReset").addEventListener("click", function () {
+    state = dataDemo();
+    perbarui({ ok: true, pesan: "Data demo dikembalikan." });
+  });
+  el("btnSalin").addEventListener("click", function () {
+    var teks = teksRingkasan(state);
+    function selesai() { tampilPesan({ ok: true, pesan: "Ringkasan tersalin — tinggal tempel ke chat." }); }
+    function gagal() { tampilPesan({ ok: false, pesan: "Gagal menyalin otomatis. Ringkasan: " + teks }); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(selesai, gagal);
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = teks; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy") ? selesai() : gagal(); }
+      catch (e) { gagal(); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  render();
+}
+</script>
+</body>
+</html>

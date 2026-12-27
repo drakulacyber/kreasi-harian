@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Labirin Permata</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px; }
+  h1 { font-size: 26px; margin: 4px 0 2px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 10px; text-align: center; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; max-width: 520px; }
+  .stat { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 6px 12px; text-align: center; min-width: 84px; }
+  .stat .label { font-size: 10px; letter-spacing: 1px; color: #94a3b8; }
+  .stat .nilai { font-size: 19px; font-weight: 700; }
+  #papan { position: relative; width: min(94vw, 480px); aspect-ratio: 1; background: #f8fafc; border-radius: 8px; touch-action: none; }
+  .sel { position: absolute; }
+  .dinding-atas { border-top: 3px solid #334155; }
+  .dinding-kanan { border-right: 3px solid #334155; }
+  .dinding-bawah { border-bottom: 3px solid #334155; }
+  .dinding-kiri { border-left: 3px solid #334155; }
+  .isi { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(12px, 4vw, 20px); }
+  .pemain { width: 68%; height: 68%; border-radius: 50%; background: #2563eb; border: 3px solid #1e3a8a; }
+  .permata { width: 52%; height: 52%; transform: rotate(45deg); border: 2px solid rgba(0,0,0,.35); }
+  .keluar { width: 76%; height: 76%; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: clamp(10px, 3vw, 15px); color: #fff; }
+  .keluar.terkunci { background: #64748b; }
+  .keluar.terbuka { background: #16a34a; }
+  #pesan { min-height: 24px; margin: 10px 0 2px; font-weight: 600; color: #fbbf24; text-align: center; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; margin: 8px 0; }
+  .dpad button { font-size: 24px; border: none; border-radius: 12px; background: #1e40af; color: #fff; cursor: pointer; }
+  .dpad button:active { background: #2563eb; }
+  .dpad .kosong { background: transparent; }
+  .tombol-baris { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0 8px; }
+  .tombol-baris button { border: none; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 600; cursor: pointer; background: #334155; color: #f1f5f9; }
+  .tombol-baris button.utama { background: #16a34a; color: #fff; }
+  #terbaik { color: #cbd5e1; font-size: 14px; margin-bottom: 6px; text-align: center; }
+  .label-demo { color: #64748b; font-size: 11px; letter-spacing: 1px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>💎 Labirin Permata</h1>
+<p class="sub">Kumpulkan 5 permata, lalu capai pintu keluar di pojok kanan bawah.<br>Tombol arah, keyboard panah/WASD, atau geser jari di labirin.</p>
+<div class="stats">
+  <div class="stat"><div class="label">LEVEL</div><div class="nilai" id="st-level">1/3</div></div>
+  <div class="stat"><div class="label">PERMATA</div><div class="nilai" id="st-permata">0/5</div></div>
+  <div class="stat"><div class="label">LANGKAH</div><div class="nilai" id="st-langkah">0</div></div>
+  <div class="stat"><div class="label">WAKTU</div><div class="nilai" id="st-waktu">0d</div></div>
+  <div class="stat"><div class="label">SKOR</div><div class="nilai" id="st-skor">1000</div></div>
+</div>
+<div id="papan" aria-label="Papan labirin"></div>
+<div id="pesan"></div>
+<div class="dpad">
+  <span class="kosong"></span><button id="btn-atas" aria-label="Atas">▲</button><span class="kosong"></span>
+  <button id="btn-kiri" aria-label="Kiri">◀</button><span class="kosong"></span><button id="btn-kanan" aria-label="Kanan">▶</button>
+  <span class="kosong"></span><button id="btn-bawah" aria-label="Bawah">▼</button><span class="kosong"></span>
+</div>
+<div class="tombol-baris">
+  <button id="btn-ulang">Ulang Level</button>
+  <button id="btn-awal">Mulai dari Awal</button>
+  <button id="btn-lanjut" class="utama" style="display:none">Level Berikutnya</button>
+  <button id="btn-lagi" class="utama" style="display:none">Main Lagi</button>
+</div>
+<div id="terbaik"></div>
+<div class="label-demo">DATA DEMO / GAME FIKSI</div>
+
+<script>
+"use strict";
+const UKURAN = 15;
+const JUMLAH_PERMATA = 5;
+const TOTAL_LEVEL = 3;
+const WARNA_PERMATA = ["#dc2626", "#9333ea", "#ea580c", "#0891b2", "#db2777"];
+const ARAH = {
+  atas:  { dx: 0, dy: -1, dinding: "atas",  lawan: "bawah" },
+  bawah: { dx: 0, dy: 1,  dinding: "bawah", lawan: "atas" },
+  kiri:  { dx: -1, dy: 0, dinding: "kiri",  lawan: "kanan" },
+  kanan: { dx: 1, dy: 0,  dinding: "kanan", lawan: "kiri" }
+};
+const KUNCI_SIMPAN = "labirin-permata-terbaik-v1";
+
+function rngDariSeed(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buatLabirin(level) {
+  const rng = rngDariSeed(20261218 + level * 7919);
+  const sel = [];
+  for (let y = 0; y < UKURAN; y++) {
+    const baris = [];
+    for (let x = 0; x < UKURAN; x++) {
+      baris.push({ x, y, dinding: { atas: true, kanan: true, bawah: true, kiri: true }, dikunjungi: false });
+    }
+    sel.push(baris);
+  }
+  // Labirin sempurna (DFS): semua sel pasti terhubung, jadi selalu bisa diselesaikan.
+  const tumpukan = [sel[0][0]];
+  sel[0][0].dikunjungi = true;
+  while (tumpukan.length) {
+    const kini = tumpukan[tumpukan.length - 1];
+    const tetangga = [];
+    for (const nama of Object.keys(ARAH)) {
+      const a = ARAH[nama];
+      const nx = kini.x + a.dx, ny = kini.y + a.dy;
+      if (nx >= 0 && nx < UKURAN && ny >= 0 && ny < UKURAN && !sel[ny][nx].dikunjungi) {
+        tetangga.push({ nama, sel: sel[ny][nx] });
+      }
+    }
+    if (!tetangga.length) { tumpukan.pop(); continue; }
+    const pilih = tetangga[Math.floor(rng() * tetangga.length)];
+    kini.dinding[pilih.nama] = false;
+    pilih.sel.dinding[ARAH[pilih.nama].lawan] = false;
+    pilih.sel.dikunjungi = true;
+    tumpukan.push(pilih.sel);
+  }
+  // Level mudah: buka dinding tambahan (jalan pintas). Level 3: tanpa pintas, paling sulit.
+  const pintas = level === 1 ? 36 : level === 2 ? 16 : 0;
+  let dibuka = 0, percobaan = 0;
+  while (dibuka < pintas && percobaan < 2000) {
+    percobaan++;
+    const x = Math.floor(rng() * UKURAN), y = Math.floor(rng() * UKURAN);
+    const nama = Object.keys(ARAH)[Math.floor(rng() * 4)];
+    const a = ARAH[nama];
+    const nx = x + a.dx, ny = y + a.dy;
+    if (nx < 0 || nx >= UKURAN || ny < 0 || ny >= UKURAN) continue;
+    if (!sel[y][x].dinding[nama]) continue;
+    sel[y][x].dinding[nama] = false;
+    sel[ny][nx].dinding[a.lawan] = false;
+    dibuka++;
+  }
+  for (const baris of sel) for (const c of baris) delete c.dikunjungi;
+  return sel;
+}
+
+function jarakDariAwal(labirin, hindariKeluar) {
+  const jarak = Array.from({ length: UKURAN }, () => Array(UKURAN).fill(-1));
+  const antre = [{ x: 0, y: 0 }];
+  jarak[0][0] = 0;
+  while (antre.length) {
+    const kini = antre.shift();
+    for (const nama of Object.keys(ARAH)) {
+      if (labirin[kini.y][kini.x].dinding[nama]) continue;
+      const a = ARAH[nama];
+      const nx = kini.x + a.dx, ny = kini.y + a.dy;
+      if (nx < 0 || nx >= UKURAN || ny < 0 || ny >= UKURAN || jarak[ny][nx] !== -1) continue;
+      // Pintu keluar terkunci sebelum 5 permata: permata tidak boleh
+      // hanya terjangkau dengan melewati sel pintu keluar.
+      if (hindariKeluar && nx === UKURAN - 1 && ny === UKURAN - 1) continue;
+      jarak[ny][nx] = jarak[kini.y][kini.x] + 1;
+      antre.push({ x: nx, y: ny });
+    }
+  }
+  return jarak;
+}
+
+function letakkanPermata(labirin) {
+  const jarak = jarakDariAwal(labirin, true);
+  const kandidat = [];
+  for (let y = 0; y < UKURAN; y++) for (let x = 0; x < UKURAN; x++) {
+    if ((x === 0 && y === 0) || (x === UKURAN - 1 && y === UKURAN - 1)) continue;
+    if (jarak[y][x] > 0) kandidat.push({ x, y, jarak: jarak[y][x] });
+  }
+  kandidat.sort((a, b) => b.jarak - a.jarak);
+  const terpilih = [];
+  for (const k of kandidat) {
+    if (terpilih.length >= JUMLAH_PERMATA) break;
+    // Sebar permata: jangan berdekatan satu sama lain.
+    if (terpilih.some(p => Math.abs(p.x - k.x) + Math.abs(p.y - k.y) < 5)) continue;
+    terpilih.push({ x: k.x, y: k.y });
+  }
+  // Cadangan bila sebaran terlalu ketat (seharusnya tidak terjadi di 15x15).
+  for (const k of kandidat) {
+    if (terpilih.length >= JUMLAH_PERMATA) break;
+    if (!terpilih.some(p => p.x === k.x && p.y === k.y)) terpilih.push({ x: k.x, y: k.y });
+  }
+  return terpilih;
+}
+
+function hitungSkor(permata, langkah, detik) {
+  return Math.max(0, 1000 + 200 * permata - 2 * langkah - 5 * detik);
+}
+
+function buatState(level) {
+  const labirin = buatLabirin(level);
+  return {
+    level,
+    labirin,
+    pemain: { x: 0, y: 0 },
+    keluar: { x: UKURAN - 1, y: UKURAN - 1 },
+    permata: letakkanPermata(labirin),
+    terkumpul: 0,
+    langkah: 0,
+    detik: 0,
+    selesai: false
+  };
+}
+
+// Satu langkah. Mengembalikan {bergerak, pesan, menang}.
+function gerak(state, namaArah) {
+  if (state.selesai) return { bergerak: false, pesan: "", menang: false };
+  const a = ARAH[namaArah];
+  if (!a) return { bergerak: false, pesan: "", menang: false };
+  if (state.labirin[state.pemain.y][state.pemain.x].dinding[namaArah]) {
+    return { bergerak: false, pesan: "", menang: false };
+  }
+  const nx = state.pemain.x + a.dx, ny = state.pemain.y + a.dy;
+  if (nx === state.keluar.x && ny === state.keluar.y && state.terkumpul < JUMLAH_PERMATA) {
+    return { bergerak: false, pesan: "Kumpulkan dulu 5 permata!", menang: false };
+  }
+  state.pemain = { x: nx, y: ny };
+  state.langkah++;
+  let pesan = "";
+  const idx = state.permata.findIndex(p => p.x === nx && p.y === ny);
+  if (idx !== -1) {
+    state.permata.splice(idx, 1);
+    state.terkumpul++;
+    pesan = state.terkumpul >= JUMLAH_PERMATA
+      ? "Semua permata terkumpul! Pintu keluar terbuka."
+      : "Permata terkumpul: " + state.terkumpul + "/5";
+  }
+  let menang = false;
+  if (nx === state.keluar.x && ny === state.keluar.y) {
+    state.selesai = true;
+    menang = true;
+  }
+  return { bergerak: true, pesan, menang };
+}
+
+function dataTerbaikAwal() { return { 1: null, 2: null, 3: null }; }
+
+function validasiTerbaik(d) {
+  if (!d || typeof d !== "object") return false;
+  for (let l = 1; l <= TOTAL_LEVEL; l++) {
+    const v = d[l];
+    if (v !== null && !(typeof v === "number" && isFinite(v) && v >= 0)) return false;
+  }
+  return true;
+}
+
+// Rekam skor bila lebih baik. Mengembalikan true bila rekor baru.
+function catatTerbaik(data, level, skor) {
+  if (!validasiTerbaik(data) || !(level >= 1 && level <= TOTAL_LEVEL)) return false;
+  if (typeof skor !== "number" || !isFinite(skor) || skor < 0) return false;
+  if (data[level] === null || skor > data[level]) { data[level] = skor; return true; }
+  return false;
+}
+
+function muatTerbaik(simpanan) {
+  try {
+    const mentah = simpanan.getItem(KUNCI_SIMPAN);
+    if (!mentah) return dataTerbaikAwal();
+    const d = JSON.parse(mentah);
+    return validasiTerbaik(d) ? d : dataTerbaikAwal();
+  } catch (e) { return dataTerbaikAwal(); }
+}
+
+function simpanTerbaik(simpanan, data) {
+  try { simpanan.setItem(KUNCI_SIMPAN, JSON.stringify(data)); } catch (e) { /* abaikan */ }
+}
+
+if (typeof document !== "undefined") {
+  let state = buatState(1);
+  let terbaik = muatTerbaik(window.localStorage);
+  let timer = null;
+  const el = id => document.getElementById(id);
+
+  function gambar() {
+    const papan = el("papan");
+    papan.innerHTML = "";
+    const ukuranSel = 100 / UKURAN;
+    for (let y = 0; y < UKURAN; y++) for (let x = 0; x < UKURAN; x++) {
+      const c = state.labirin[y][x];
+      const div = document.createElement("div");
+      div.className = "sel"
+        + (c.dinding.atas ? " dinding-atas" : "")
+        + (c.dinding.kanan ? " dinding-kanan" : "")
+        + (c.dinding.bawah ? " dinding-bawah" : "")
+        + (c.dinding.kiri ? " dinding-kiri" : "");
+      div.style.left = (x * ukuranSel) + "%";
+      div.style.top = (y * ukuranSel) + "%";
+      div.style.width = ukuranSel + "%";
+      div.style.height = ukuranSel + "%";
+      const isi = document.createElement("div");
+      isi.className = "isi";
+      const idxPermata = state.permata.findIndex(p => p.x === x && p.y === y);
+      if (state.pemain.x === x && state.pemain.y === y) {
+        isi.innerHTML = '<div class="pemain"></div>';
+      } else if (idxPermata !== -1) {
+        isi.innerHTML = '<div class="permata" style="background:' + WARNA_PERMATA[idxPermata % WARNA_PERMATA.length] + '"></div>';
+      } else if (state.keluar.x === x && state.keluar.y === y) {
+        const terbuka = state.terkumpul >= JUMLAH_PERMATA;
+        isi.innerHTML = '<div class="keluar ' + (terbuka ? "terbuka" : "terkunci") + '">' + (terbuka ? "KELUAR" : "🔒") + "</div>";
+      }
+      div.appendChild(isi);
+      papan.appendChild(div);
+    }
+    el("st-level").textContent = state.level + "/" + TOTAL_LEVEL;
+    el("st-permata").textContent = state.terkumpul + "/" + JUMLAH_PERMATA;
+    el("st-langkah").textContent = state.langkah;
+    el("st-waktu").textContent = state.detik + "d";
+    el("st-skor").textContent = hitungSkor(state.terkumpul, state.langkah, state.detik);
+    el("terbaik").textContent = "Skor Terbaik — L1: " + (terbaik[1] ?? "-")
+      + " · L2: " + (terbaik[2] ?? "-") + " · L3: " + (terbaik[3] ?? "-");
+  }
+
+  function mulaiTimer() {
+    berhentiTimer();
+    timer = setInterval(() => {
+      if (!state.selesai) { state.detik++; gambar(); }
+    }, 1000);
+  }
+  function berhentiTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  function mulaiLevel(level) {
+    state = buatState(level);
+    el("pesan").textContent = "";
+    el("btn-lanjut").style.display = "none";
+    el("btn-lagi").style.display = "none";
+    gambar();
+    mulaiTimer();
+  }
+
+  function cobaGerak(arah) {
+    const hasil = gerak(state, arah);
+    if (hasil.pesan) el("pesan").textContent = hasil.pesan;
+    if (hasil.menang) {
+      berhentiTimer();
+      const skor = hitungSkor(state.terkumpul, state.langkah, state.detik);
+      const rekor = catatTerbaik(terbaik, state.level, skor);
+      simpanTerbaik(window.localStorage, terbaik);
+      if (state.level >= TOTAL_LEVEL) {
+        el("pesan").textContent = "🏆 Kamu Menang Semua Level! Skor level 3: " + skor + (rekor ? " (rekor baru!)" : "");
+        el("btn-lagi").style.display = "";
+      } else {
+        el("pesan").textContent = "🎉 Level " + state.level + " selesai! Skor: " + skor + (rekor ? " (rekor baru!)" : "");
+        el("btn-lanjut").style.display = "";
+      }
+    }
+    gambar();
+  }
+
+  el("btn-atas").addEventListener("click", () => cobaGerak("atas"));
+  el("btn-bawah").addEventListener("click", () => cobaGerak("bawah"));
+  el("btn-kiri").addEventListener("click", () => cobaGerak("kiri"));
+  el("btn-kanan").addEventListener("click", () => cobaGerak("kanan"));
+  el("btn-ulang").addEventListener("click", () => mulaiLevel(state.level));
+  el("btn-awal").addEventListener("click", () => mulaiLevel(1));
+  el("btn-lanjut").addEventListener("click", () => mulaiLevel(Math.min(TOTAL_LEVEL, state.level + 1)));
+  el("btn-lagi").addEventListener("click", () => mulaiLevel(1));
+
+  document.addEventListener("keydown", e => {
+    const peta = { ArrowUp: "atas", ArrowDown: "bawah", ArrowLeft: "kiri", ArrowRight: "kanan",
+                   w: "atas", s: "bawah", a: "kiri", d: "kanan",
+                   W: "atas", S: "bawah", A: "kiri", D: "kanan" };
+    if (peta[e.key]) { e.preventDefault(); cobaGerak(peta[e.key]); }
+  });
+
+  let sentuhAwal = null;
+  const papan = el("papan");
+  papan.addEventListener("touchstart", e => {
+    sentuhAwal = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  papan.addEventListener("touchend", e => {
+    if (!sentuhAwal) return;
+    const dx = e.changedTouches[0].clientX - sentuhAwal.x;
+    const dy = e.changedTouches[0].clientY - sentuhAwal.y;
+    sentuhAwal = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    cobaGerak(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "kanan" : "kiri") : (dy > 0 ? "bawah" : "atas"));
+  }, { passive: true });
+
+  gambar();
+  mulaiTimer();
+}
+
+globalThis.__uji = { UKURAN, JUMLAH_PERMATA, TOTAL_LEVEL, ARAH, buatLabirin, jarakDariAwal,
+  letakkanPermata, hitungSkor, buatState, gerak, dataTerbaikAwal, validasiTerbaik,
+  catatTerbaik, muatTerbaik, simpanTerbaik };
+</script>
+</body>
+</html>

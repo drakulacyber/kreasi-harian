@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perencana Rute Antar Paket</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:24px;margin:6px 0 4px}
+  .sub{color:#475569;font-size:14px;margin:0 0 8px}
+  .badge{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin-bottom:12px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;text-align:center}
+  .stat .v{font-size:19px;font-weight:800}
+  .stat .l{font-size:12px;color:#64748b;margin-top:2px}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #cbd5e1;background:#fff;padding:10px 14px;font-weight:600}
+  button:active{transform:scale(.98)}
+  .primary{background:#0284c7;color:#fff;border-color:#0284c7;width:100%;font-size:16px;padding:14px}
+  .danger{color:#b91c1c;border-color:#fecaca}
+  .ok{background:#dcfce7;color:#166534;border-color:#86efac}
+  .rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .rowbtns button{flex:1}
+  svg{width:100%;height:auto;display:block;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
+  .item{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff}
+  .item.done{opacity:.65;background:#f0fdf4}
+  .item.done .nama{text-decoration:line-through}
+  .nama{font-weight:800;font-size:16px}
+  .meta{color:#475569;font-size:13px;margin-top:2px;line-height:1.5}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#0284c7;color:#fff;font-weight:800;font-size:13px;margin-right:8px;vertical-align:middle}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  input{width:100%;font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:10px}
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .msg{display:none;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .msg.show{display:block}
+  .msg.good{background:#dcfce7;color:#166534}
+  .msg.bad{background:#fee2e2;color:#991b1b}
+  .note{font-size:12px;color:#64748b;line-height:1.6}
+  h2{font-size:17px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Perencana Rute Antar Paket</h1>
+  <p class="sub">Susun urutan antar paket dari yang terdekat, lihat estimasi jarak, waktu, dan bensin. Titik awal: <b>Gudang Demo (1, 1)</b>.</p>
+  <span class="badge">DATA DEMO / FIKSI — nama &amp; alamat contoh, bukan data asli</span>
+  <div id="msg" class="msg"></div>
+
+  <div class="card">
+    <h2>Ringkasan Rute</h2>
+    <div class="grid">
+      <div class="stat"><div class="v" id="stSelesai">0/6</div><div class="l">Titik selesai</div></div>
+      <div class="stat"><div class="v" id="stJarak">0 km</div><div class="l">Total jarak</div></div>
+      <div class="stat"><div class="v" id="stWaktu">0 mnt</div><div class="l">Estimasi waktu</div></div>
+      <div class="stat"><div class="v" id="stBensin">0 L</div><div class="l">Estimasi bensin</div></div>
+      <div class="stat"><div class="v" id="stBiaya">Rp0</div><div class="l">Biaya bensin (demo)</div></div>
+      <div class="stat"><div class="v" id="stPaket">0</div><div class="l">Total paket</div></div>
+    </div>
+    <div class="rowbtns">
+      <button class="primary" id="btnUrut" type="button">Urutkan Rute Terdekat</button>
+    </div>
+    <div class="rowbtns">
+      <button id="btnDemo" type="button">Kembalikan Data Demo</button>
+    </div>
+    <p class="note">Cara hitung demo: jarak lurus antar titik di grid (km), kecepatan 25 km/jam + 5 menit per titik, bensin 35 km/liter, harga bensin demo Rp10.000/liter. Di jalan asli jarak bisa lebih jauh.</p>
+  </div>
+
+  <div class="card">
+    <h2>Peta Grid 0–10 km</h2>
+    <svg id="peta" viewBox="0 0 340 340" role="img" aria-label="Peta grid rute antar paket"></svg>
+    <p class="note" id="statusRute">Belum diurutkan — tekan “Urutkan Rute Terdekat”.</p>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Titik Antar</h2>
+    <div id="daftar"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tambah Titik Antar</h2>
+    <label for="fNama">Nama penerima (fiktif)</label>
+    <input id="fNama" type="text" maxlength="40" placeholder="cth. Pelanggan G">
+    <label for="fAlamat">Alamat contoh (fiktif)</label>
+    <input id="fAlamat" type="text" maxlength="80" placeholder="cth. Jl. Contoh No. 7 (fiktif)">
+    <div class="cols">
+      <div><label for="fX">X (0–10)</label><input id="fX" type="number" min="0" max="10" step="0.1" placeholder="5"></div>
+      <div><label for="fY">Y (0–10)</label><input id="fY" type="number" min="0" max="10" step="0.1" placeholder="5"></div>
+      <div><label for="fPaket">Paket (1–10)</label><input id="fPaket" type="number" min="1" max="10" step="1" value="1"></div>
+    </div>
+    <div class="rowbtns"><button class="primary" id="btnTambah" type="button">Tambah Titik</button></div>
+  </div>
+
+  <p class="note">Data tersimpan di perangkat ini saja (localStorage), tidak terkirim ke mana pun dan tidak tersinkron. Tanpa musik.</p>
+</div>
+
+<script>
+"use strict";
+var AWAL = { nama: "Gudang Demo", x: 1, y: 1 };
+var KECEPATAN_KMJ = 25, MENIT_PER_TITIK = 5, KM_PER_LITER = 35, HARGA_BENSIN = 10000;
+var KUNCI = "perencana-rute-antar-paket-v1";
+
+function dataDemo() {
+  return [
+    { id: "a", nama: "Pelanggan A", alamat: "Jl. Melati Contoh No. 1 (fiktif)", x: 3, y: 2, paket: 2, selesai: false },
+    { id: "b", nama: "Pelanggan B", alamat: "Jl. Kenanga Contoh No. 2 (fiktif)", x: 8, y: 7, paket: 1, selesai: false },
+    { id: "c", nama: "Pelanggan C", alamat: "Jl. Anggrek Contoh No. 3 (fiktif)", x: 2, y: 8, paket: 3, selesai: false },
+    { id: "d", nama: "Pelanggan D", alamat: "Jl. Flamboyan Contoh No. 4 (fiktif)", x: 6, y: 3, paket: 1, selesai: false },
+    { id: "e", nama: "Pelanggan E", alamat: "Jl. Kamboja Contoh No. 5 (fiktif)", x: 5, y: 9, paket: 2, selesai: false },
+    { id: "f", nama: "Pelanggan F", alamat: "Jl. Cempaka Contoh No. 6 (fiktif)", x: 9, y: 2, paket: 1, selesai: false }
+  ];
+}
+function jarak(p, q) { var dx = p.x - q.x, dy = p.y - q.y; return Math.sqrt(dx * dx + dy * dy); }
+function bulat1(n) { return Math.round(n * 10) / 10; }
+function fmtDesimal(n, digit) {
+  return Number(n).toLocaleString("id-ID", { minimumFractionDigits: digit, maximumFractionDigits: digit });
+}
+function fmtRupiah(n) { return "Rp" + Math.round(n).toLocaleString("id-ID"); }
+function fmtWaktu(menit) {
+  menit = Math.round(menit);
+  if (menit < 60) return menit + " mnt";
+  var j = Math.floor(menit / 60), m = menit % 60;
+  return m ? j + " jam " + m + " mnt" : j + " jam";
+}
+/* Urutkan titik belum selesai: tetangga terdekat dari titik awal.
+   Titik selesai tetap di depan (urutan lama), sisanya menyusul. */
+function urutkanTerdekat(titik, awal) {
+  awal = awal || AWAL;
+  var selesai = titik.filter(function (t) { return t.selesai; });
+  var sisa = titik.filter(function (t) { return !t.selesai; });
+  var hasil = [], kini = awal;
+  while (sisa.length) {
+    var idx = 0, terbaik = Infinity;
+    for (var i = 0; i < sisa.length; i++) {
+      var d = jarak(kini, sisa[i]);
+      if (d < terbaik) { terbaik = d; idx = i; }
+    }
+    kini = sisa.splice(idx, 1)[0];
+    hasil.push(kini);
+  }
+  return selesai.concat(hasil);
+}
+function ringkasan(titik, awal) {
+  awal = awal || AWAL;
+  var total = 0, kini = awal, perTitik = [];
+  titik.forEach(function (t) {
+    var d = jarak(kini, t); perTitik.push(d); total += d; kini = t;
+  });
+  var menit = total / KECEPATAN_KMJ * 60 + MENIT_PER_TITIK * titik.length;
+  var liter = total / KM_PER_LITER;
+  return {
+    totalTitik: titik.length,
+    selesai: titik.filter(function (t) { return t.selesai; }).length,
+    totalPaket: titik.reduce(function (s, t) { return s + t.paket; }, 0),
+    jarakKm: total, menit: menit, liter: liter, biaya: liter * HARGA_BENSIN,
+    perTitik: perTitik
+  };
+}
+function validasiTitik(nama, alamat, x, y, paket) {
+  if (!nama || !String(nama).trim()) return "Nama wajib diisi.";
+  if (!alamat || !String(alamat).trim()) return "Alamat wajib diisi.";
+  if (!isFinite(x) || x < 0 || x > 10) return "Koordinat X harus 0–10.";
+  if (!isFinite(y) || y < 0 || y > 10) return "Koordinat Y harus 0–10.";
+  if (!isFinite(paket) || paket < 1 || paket > 10 || Math.floor(paket) !== paket)
+    return "Jumlah paket harus bilangan bulat 1–10.";
+  return null;
+}
+function validasiData(d) {
+  if (!Array.isArray(d)) return false;
+  return d.every(function (t) {
+    return t && typeof t.nama === "string" && typeof t.alamat === "string" &&
+      isFinite(t.x) && t.x >= 0 && t.x <= 10 && isFinite(t.y) && t.y >= 0 && t.y <= 10 &&
+      isFinite(t.paket) && t.paket >= 1 && t.paket <= 10 && typeof t.selesai === "boolean";
+  });
+}
+function muatData(storage) {
+  try {
+    var mentah = storage.getItem(KUNCI);
+    if (!mentah) return dataDemo();
+    var d = JSON.parse(mentah);
+    return validasiData(d) ? d : dataDemo();
+  } catch (e) { return dataDemo(); }
+}
+function simpanData(storage, titik) {
+  try { storage.setItem(KUNCI, JSON.stringify(titik)); return true; }
+  catch (e) { return false; }
+}
+
+/* ---------- UI (hanya di browser) ---------- */
+if (typeof document !== "undefined") {
+  var titik = muatData(window.localStorage);
+  var diurutkan = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function pesan(teks, baik) {
+    var m = $("msg"); m.textContent = teks;
+    m.className = "msg show " + (baik ? "good" : "bad");
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function gambarPeta(r) {
+    var S = 340, pad = 24, skala = (S - pad * 2) / 10;
+    var px = function (x) { return pad + x * skala; };
+    var py = function (y) { return S - pad - y * skala; };
+    var s = "";
+    for (var g = 0; g <= 10; g++) {
+      s += '<line x1="' + px(g) + '" y1="' + py(0) + '" x2="' + px(g) + '" y2="' + py(10) + '" stroke="#e2e8f0"/>';
+      s += '<line x1="' + px(0) + '" y1="' + py(g) + '" x2="' + px(10) + '" y2="' + py(g) + '" stroke="#e2e8f0"/>';
+      s += '<text x="' + px(g) + '" y="' + (S - 6) + '" font-size="9" fill="#94a3b8" text-anchor="middle">' + g + "</text>";
+      s += '<text x="10" y="' + (py(g) + 3) + '" font-size="9" fill="#94a3b8" text-anchor="middle">' + g + "</text>";
+    }
+    if (diurutkan && titik.length) {
+      var pts = px(AWAL.x) + "," + py(AWAL.y) + " " +
+        titik.map(function (t) { return px(t.x) + "," + py(t.y); }).join(" ");
+      s += '<polyline points="' + pts + '" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 4"/>';
+    }
+    s += '<rect x="' + (px(AWAL.x) - 8) + '" y="' + (py(AWAL.y) - 8) + '" width="16" height="16" rx="3" fill="#0f172a"/>';
+    s += '<text x="' + px(AWAL.x) + '" y="' + (py(AWAL.y) - 13) + '" font-size="10" font-weight="bold" text-anchor="middle" fill="#0f172a">Gudang Demo</text>';
+    titik.forEach(function (t, i) {
+      var warna = t.selesai ? "#16a34a" : "#0284c7";
+      s += '<circle cx="' + px(t.x) + '" cy="' + py(t.y) + '" r="11" fill="' + warna + '"/>';
+      s += '<text x="' + px(t.x) + '" y="' + (py(t.y) + 4) + '" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">' + (i + 1) + "</text>";
+      s += '<text x="' + px(t.x) + '" y="' + (py(t.y) + 24) + '" font-size="9" fill="#334155" text-anchor="middle">' + esc(t.nama.replace("Pelanggan ", "")) + "</text>";
+    });
+    $("peta").innerHTML = s;
+    $("statusRute").textContent = diurutkan
+      ? "Rute terdekat aktif — garis putus-putus mengikuti nomor urutan."
+      : "Belum diurutkan — tekan “Urutkan Rute Terdekat”.";
+  }
+  function render() {
+    var r = ringkasan(titik);
+    $("stSelesai").textContent = r.selesai + "/" + r.totalTitik;
+    $("stJarak").textContent = fmtDesimal(bulat1(r.jarakKm), 1) + " km";
+    $("stWaktu").textContent = fmtWaktu(r.menit);
+    $("stBensin").textContent = fmtDesimal(r.liter, 2) + " L";
+    $("stBiaya").textContent = fmtRupiah(r.biaya);
+    $("stPaket").textContent = r.totalPaket;
+    gambarPeta(r);
+    $("daftar").innerHTML = titik.length ? titik.map(function (t, i) {
+      return '<div class="item' + (t.selesai ? " done" : "") + '">' +
+        '<div><span class="num">' + (i + 1) + '</span><span class="nama">' + esc(t.nama) + "</span></div>" +
+        '<div class="meta">' + esc(t.alamat) + "<br>Koordinat (" + fmtDesimal(t.x, 1) + ", " + fmtDesimal(t.y, 1) +
+        ") • " + t.paket + " paket • +" + fmtDesimal(bulat1(r.perTitik[i]), 1) + " km dari titik sebelumnya" +
+        (t.selesai ? " • <b>Selesai</b>" : "") + "</div>" +
+        '<div class="rowbtns">' +
+        '<button type="button" data-aksi="selesai" data-i="' + i + '"' + (t.selesai ? ' class="ok"' : "") + ">" +
+          (t.selesai ? "Selesai ✓ (ketuk untuk batal)" : "Tandai Selesai") + "</button>" +
+        '<button type="button" class="danger" data-aksi="hapus" data-i="' + i + '">Hapus</button>' +
+        "</div></div>";
+    }).join("") : '<p class="note">Belum ada titik antar. Tambah di bawah, atau kembalikan data demo.</p>';
+    simpanData(window.localStorage, titik);
+  }
+  $("daftar").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-aksi]"); if (!b) return;
+    var i = Number(b.getAttribute("data-i"));
+    if (b.getAttribute("data-aksi") === "selesai") {
+      titik[i].selesai = !titik[i].selesai;
+      pesan(titik[i].selesai ? titik[i].nama + " ditandai selesai." : titik[i].nama + " kembali belum selesai.", true);
+    } else {
+      var nama = titik[i].nama; titik.splice(i, 1);
+      pesan("Titik " + nama + " dihapus.", true);
+    }
+    render();
+  });
+  $("btnUrut").addEventListener("click", function () {
+    titik = urutkanTerdekat(titik); diurutkan = true; render();
+    pesan("Rute terdekat berhasil diurutkan mulai dari Gudang Demo!", true);
+  });
+  $("btnDemo").addEventListener("click", function () {
+    titik = dataDemo(); diurutkan = false; render();
+    pesan("Data demo dikembalikan (6 titik fiktif).", true);
+  });
+  $("btnTambah").addEventListener("click", function () {
+    var nama = $("fNama").value.trim(), alamat = $("fAlamat").value.trim();
+    var x = parseFloat($("fX").value), y = parseFloat($("fY").value);
+    var paket = parseFloat($("fPaket").value);
+    var salah = validasiTitik(nama, alamat, x, y, paket);
+    if (salah) { pesan(salah, false); return; }
+    titik.push({ id: "t" + Date.now(), nama: nama, alamat: alamat, x: x, y: y, paket: paket, selesai: false });
+    diurutkan = false;
+    $("fNama").value = ""; $("fAlamat").value = ""; $("fX").value = ""; $("fY").value = ""; $("fPaket").value = "1";
+    render();
+    pesan('"' + nama + '" berhasil ditambahkan ke daftar!', true);
+  });
+  render();
+}
+</script>
+</body>
+</html>

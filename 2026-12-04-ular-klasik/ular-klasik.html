@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ular Klasik — 1 Hari 1 Kreasi (4 Des 2026)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1f16; color: #e8f5e9; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 14px 12px 24px; }
+  h1 { font-size: 1.5rem; margin: 4px 0 2px; color: #a5d6a7; }
+  .sub { font-size: .85rem; color: #9e9e9e; margin-bottom: 12px; text-align: center; }
+  .panel { width: 100%; max-width: 440px; background: #1b2f22; border: 1px solid #2e4a38; border-radius: 14px; padding: 12px; }
+  .skor { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kotak { background: #24402e; border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .kotak .label { font-size: .68rem; color: #a5d6a7; text-transform: uppercase; letter-spacing: .04em; }
+  .kotak .nilai { font-size: 1.25rem; font-weight: 700; color: #fff; }
+  #papan { display: block; width: 100%; height: auto; background: #122b1a; border: 2px solid #388e3c; border-radius: 10px; touch-action: none; }
+  #pesan { min-height: 2.6em; text-align: center; font-size: .95rem; margin: 10px 0 4px; color: #ffecb3; }
+  .tombol-aksi { display: flex; gap: 8px; margin: 6px 0 12px; }
+  button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; }
+  .btn-utama { flex: 1; padding: 12px; font-size: 1rem; font-weight: 700; background: #43a047; color: #fff; }
+  .btn-utama:active { background: #388e3c; }
+  .btn-kedua { padding: 12px 16px; font-size: 1rem; font-weight: 600; background: #37474f; color: #eceff1; }
+  .btn-kedua:active { background: #455a64; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 56px); gap: 6px; justify-content: center; margin: 4px auto 10px; }
+  .dpad button { background: #2e4a38; color: #c8e6c9; font-size: 1.4rem; border-radius: 10px; }
+  .dpad button:active { background: #43a047; color: #fff; }
+  .cara { font-size: .82rem; color: #b0bec5; line-height: 1.55; }
+  .cara b { color: #e8f5e9; }
+  .catatan { margin-top: 12px; font-size: .75rem; color: #78909c; text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>🐍 Ular Klasik</h1>
+  <p class="sub">Makan apel, makin panjang, makin cepat. Jangan nabrak dinding atau ekormu sendiri!</p>
+
+  <div class="panel">
+    <div class="skor">
+      <div class="kotak"><div class="label">Skor</div><div class="nilai" id="skor">0</div></div>
+      <div class="kotak"><div class="label">Terbaik</div><div class="nilai" id="terbaik">0</div></div>
+      <div class="kotak"><div class="label">Level</div><div class="nilai" id="level">1</div></div>
+      <div class="kotak"><div class="label">Panjang</div><div class="nilai" id="panjang">3</div></div>
+    </div>
+
+    <canvas id="papan" width="400" height="400"></canvas>
+    <p id="pesan">Tekan <b>Mulai</b> atau tombol panah untuk bermain.</p>
+
+    <div class="tombol-aksi">
+      <button class="btn-utama" id="btnMulai">▶ Mulai</button>
+      <button class="btn-kedua" id="btnJeda">⏸ Jeda</button>
+      <button class="btn-kedua" id="btnUlang">↻ Ulang</button>
+    </div>
+
+    <div class="dpad">
+      <span></span><button data-arah="atas" aria-label="Atas">▲</button><span></span>
+      <button data-arah="kiri" aria-label="Kiri">◀</button><button data-arah="bawah" aria-label="Bawah">▼</button><button data-arah="kanan" aria-label="Kanan">▶</button>
+      <span></span><span></span><span></span>
+    </div>
+
+    <p class="cara">
+      <b>Cara main:</b> tombol panah / WASD di keyboard, atau tombol arah di layar untuk HP.
+      Spasi = jeda. Setiap apel = <b>+10 poin</b>. Setiap 5 apel naik 1 level dan ular makin cepat.
+      Skor terbaik tersimpan di HP ini.
+    </p>
+  </div>
+
+  <p class="catatan">Kreasi harian 4 Des 2026 — 1 hari 1 pembuatan untuk Akaro.<br>Satu file HTML mandiri, tanpa internet, tanpa musik, tanpa data pribadi.</p>
+
+<script>
+"use strict";
+/* ===== Logika murni (bisa diuji tanpa DOM) ===== */
+var GRID = 20;                 // papan 20 x 20 kotak
+var SKOR_APEL = 10;            // poin per apel
+var APEL_PER_LEVEL = 5;        // apel untuk naik 1 level
+var KUNCI_TERBAIK = "ularKlasikSkorTerbaik";
+
+var ARAH = {
+  atas:   { x: 0,  y: -1 },
+  bawah:  { x: 0,  y: 1 },
+  kiri:   { x: -1, y: 0 },
+  kanan:  { x: 1,  y: 0 }
+};
+
+function ularAwal() {
+  return [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+}
+
+function levelDariDimakan(dimakan) {
+  return 1 + Math.floor(dimakan / APEL_PER_LEVEL);
+}
+
+/* Kecepatan: level 1 = 180 ms/langkah, tiap level 15 ms lebih cepat, paling cepat 70 ms. */
+function kecepatanMs(level) {
+  return Math.max(70, 180 - (level - 1) * 15);
+}
+
+function arahBerlawanan(a, b) {
+  return a.x === -b.x && a.y === -b.y;
+}
+
+/* Arah baru ditolak kalau berlawanan dengan arah jalan saat ini (ular tidak bisa putar balik). */
+function ubahArah(state, arahBaru) {
+  if (!arahBaru || arahBerlawanan(state.arah, arahBaru)) return state.arah;
+  return arahBaru;
+}
+
+/* Satu sel makanan acak yang tidak ditempati ular. acak() mengembalikan [0,1). null kalau papan penuh. */
+function posisiMakanan(ular, acak) {
+  var bebas = [];
+  for (var y = 0; y < GRID; y++) {
+    for (var x = 0; x < GRID; x++) {
+      var ditempati = false;
+      for (var i = 0; i < ular.length; i++) {
+        if (ular[i].x === x && ular[i].y === y) { ditempati = true; break; }
+      }
+      if (!ditempati) bebas.push({ x: x, y: y });
+    }
+  }
+  if (bebas.length === 0) return null;
+  return bebas[Math.floor(acak() * bebas.length)];
+}
+
+function stateAwal(acak) {
+  var ular = ularAwal();
+  return {
+    ular: ular,
+    arah: ARAH.kanan,
+    makanan: posisiMakanan(ular, acak || Math.random),
+    skor: 0,
+    dimakan: 0,
+    level: 1,
+    hidup: true,
+    menang: false,
+    sebab: null
+  };
+}
+
+/* Satu langkah permainan. Mengembalikan state baru (state lama tidak diubah). */
+function langkah(state, acak) {
+  if (!state.hidup || state.menang) return state;
+  var kepala = { x: state.ular[0].x + state.arah.x, y: state.ular[0].y + state.arah.y };
+
+  if (kepala.x < 0 || kepala.y < 0 || kepala.x >= GRID || kepala.y >= GRID) {
+    var kalahDinding = {};
+    for (var k in state) kalahDinding[k] = state[k];
+    kalahDinding.hidup = false; kalahDinding.sebab = "dinding";
+    return kalahDinding;
+  }
+
+  var makan = state.makanan && kepala.x === state.makanan.x && kepala.y === state.makanan.y;
+  /* Ekor ikut bergerak kalau tidak makan, jadi sel ekor lama boleh dimasuki. */
+  var tubuh = makan ? state.ular : state.ular.slice(0, -1);
+  for (var i = 0; i < tubuh.length; i++) {
+    if (tubuh[i].x === kepala.x && tubuh[i].y === kepala.y) {
+      var kalahDiri = {};
+      for (var k2 in state) kalahDiri[k2] = state[k2];
+      kalahDiri.hidup = false; kalahDiri.sebab = "diri";
+      return kalahDiri;
+    }
+  }
+
+  var ularBaru = [kepala].concat(state.ular);
+  if (!makan) ularBaru.pop();
+  var dimakanBaru = state.dimakan + (makan ? 1 : 0);
+  var makananBaru = state.makanan;
+  var menang = false;
+  if (makan) {
+    makananBaru = posisiMakanan(ularBaru, acak || Math.random);
+    if (makananBaru === null) menang = true;   /* papan penuh = menang */
+  }
+  return {
+    ular: ularBaru,
+    arah: state.arah,
+    makanan: makananBaru,
+    skor: state.skor + (makan ? SKOR_APEL : 0),
+    dimakan: dimakanBaru,
+    level: levelDariDimakan(dimakanBaru),
+    hidup: true,
+    menang: menang,
+    sebab: null
+  };
+}
+
+function formatSkor(n) { return String(n); }
+
+/* ===== Tampilan & kontrol (hanya jalan di browser) ===== */
+if (typeof document !== "undefined") {
+  var canvas = document.getElementById("papan");
+  var ctx = canvas.getContext("2d");
+  var SEL = canvas.width / GRID;
+  var elSkor = document.getElementById("skor");
+  var elTerbaik = document.getElementById("terbaik");
+  var elLevel = document.getElementById("level");
+  var elPanjang = document.getElementById("panjang");
+  var elPesan = document.getElementById("pesan");
+  var btnMulai = document.getElementById("btnMulai");
+  var btnJeda = document.getElementById("btnJeda");
+  var btnUlang = document.getElementById("btnUlang");
+
+  var state = stateAwal();
+  var jalan = false;
+  var timer = null;
+  var terbaik = 0;
+  try { terbaik = parseInt(localStorage.getItem(KUNCI_TERBAIK) || "0", 10) || 0; } catch (e) { terbaik = 0; }
+
+  function simpanTerbaik() {
+    if (state.skor > terbaik) {
+      terbaik = state.skor;
+      try { localStorage.setItem(KUNCI_TERBAIK, String(terbaik)); } catch (e) {}
+    }
+  }
+
+  function gambar() {
+    ctx.fillStyle = "#122b1a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    /* garis kotak halus */
+    ctx.strokeStyle = "rgba(255,255,255,0.04)";
+    ctx.lineWidth = 1;
+    for (var g = 1; g < GRID; g++) {
+      ctx.beginPath(); ctx.moveTo(g * SEL, 0); ctx.lineTo(g * SEL, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, g * SEL); ctx.lineTo(canvas.width, g * SEL); ctx.stroke();
+    }
+    /* apel */
+    if (state.makanan) {
+      var mx = state.makanan.x * SEL + SEL / 2, my = state.makanan.y * SEL + SEL / 2;
+      ctx.fillStyle = "#e53935";
+      ctx.beginPath(); ctx.arc(mx, my, SEL * 0.36, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#43a047"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(mx, my - SEL * 0.3); ctx.quadraticCurveTo(mx + 3, my - SEL * 0.55, mx + 6, my - SEL * 0.5); ctx.stroke();
+    }
+    /* ular */
+    for (var i = state.ular.length - 1; i >= 0; i--) {
+      var s = state.ular[i];
+      ctx.fillStyle = i === 0 ? "#66bb6a" : (i % 2 === 0 ? "#43a047" : "#388e3c");
+      var pad = i === 0 ? 1 : 2;
+      ctx.fillRect(s.x * SEL + pad, s.y * SEL + pad, SEL - pad * 2, SEL - pad * 2);
+    }
+    /* mata kepala */
+    if (state.ular.length) {
+      var k = state.ular[0];
+      var cx = k.x * SEL + SEL / 2, cy = k.y * SEL + SEL / 2;
+      var ex = state.arah.x * 4, ey = state.arah.y * 4;
+      ctx.fillStyle = "#10231a";
+      ctx.beginPath(); ctx.arc(cx - 5 + ex, cy - 4 + ey, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 5 + ex, cy - 4 + ey, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function tampilkan() {
+    elSkor.textContent = formatSkor(state.skor);
+    elTerbaik.textContent = formatSkor(terbaik);
+    elLevel.textContent = String(state.level);
+    elPanjang.textContent = String(state.ular.length);
+  }
+
+  function aturPesan(teks) { elPesan.innerHTML = teks; }
+
+  function putaran() {
+    state = langkah(state);
+    if (!state.hidup || state.menang) {
+      berhenti();
+      simpanTerbaik();
+      tampilkan();
+      gambar();
+      if (state.menang) aturPesan("🎉 <b>MENANG!</b> Papan penuh — skor " + state.skor + ". Skor terbaik: " + terbaik + ". Tekan Ulang untuk main lagi.");
+      else if (state.sebab === "dinding") aturPesan("💥 Nabrak dinding! Skor " + state.skor + ". Skor terbaik: " + terbaik + ". Tekan Ulang untuk main lagi.");
+      else aturPesan("💥 Nabrak ekor sendiri! Skor " + state.skor + ". Skor terbaik: " + terbaik + ". Tekan Ulang untuk main lagi.");
+      btnMulai.textContent = "▶ Mulai";
+      return;
+    }
+    tampilkan();
+    gambar();
+    timer = setTimeout(putaran, kecepatanMs(state.level));
+  }
+
+  function mulai() {
+    if (!state.hidup || state.menang) state = stateAwal();
+    if (jalan) return;
+    jalan = true;
+    btnMulai.textContent = "⏸ Jeda";
+    aturPesan("Selamat bermain! 🍎");
+    timer = setTimeout(putaran, kecepatanMs(state.level));
+  }
+
+  function berhenti() {
+    jalan = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  function jeda() {
+    if (!state.hidup || state.menang) return;
+    if (jalan) { berhenti(); btnMulai.textContent = "▶ Lanjut"; aturPesan("⏸ Dijeda. Tekan Lanjut untuk terus main."); }
+    else mulai();
+  }
+
+  function ulang() {
+    berhenti();
+    state = stateAwal();
+    tampilkan();
+    gambar();
+    btnMulai.textContent = "▶ Mulai";
+    aturPesan("Papan baru. Tekan <b>Mulai</b> atau tombol panah untuk bermain.");
+  }
+
+  btnMulai.addEventListener("click", function () { if (jalan) jeda(); else mulai(); });
+  btnJeda.addEventListener("click", jeda);
+  btnUlang.addEventListener("click", ulang);
+
+  document.querySelectorAll(".dpad button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.arah = ubahArah(state, ARAH[b.getAttribute("data-arah")]);
+      if (!jalan && state.hidup && !state.menang) mulai();
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    var peta = { ArrowUp: "atas", ArrowDown: "bawah", ArrowLeft: "kiri", ArrowRight: "kanan",
+                 w: "atas", s: "bawah", a: "kiri", d: "kanan", W: "atas", S: "bawah", A: "kiri", D: "kanan" };
+    if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); jeda(); return; }
+    var nama = peta[e.key];
+    if (nama) {
+      e.preventDefault();
+      state.arah = ubahArah(state, ARAH[nama]);
+      if (!jalan && state.hidup && !state.menang) mulai();
+    }
+  });
+
+  /* Geser jari di papan untuk belok (opsional, untuk HP). */
+  var sentuhX = null, sentuhY = null;
+  canvas.addEventListener("touchstart", function (e) {
+    var t = e.changedTouches[0];
+    sentuhX = t.clientX; sentuhY = t.clientY;
+  }, { passive: true });
+  canvas.addEventListener("touchend", function (e) {
+    if (sentuhX === null) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - sentuhX, dy = t.clientY - sentuhY;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) { sentuhX = null; return; }
+    var nama = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "kanan" : "kiri") : (dy > 0 ? "bawah" : "atas");
+    state.arah = ubahArah(state, ARAH[nama]);
+    if (!jalan && state.hidup && !state.menang) mulai();
+    sentuhX = null; sentuhY = null;
+  }, { passive: true });
+
+  tampilkan();
+  gambar();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Berkebun — 1 Hari 1 Kreasi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f0f7e8; color: #22301a; padding: 14px; max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; text-align: center; margin: 6px 0 2px; }
+  .sub { text-align: center; font-size: 12px; color: #5c7050; margin-bottom: 12px; }
+  .demo { text-align: center; font-size: 11px; background: #fff3cd; border: 1px dashed #c9a227; border-radius: 8px; padding: 6px; margin-bottom: 12px; color: #6d4c00; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: #fff; border: 1px solid #cfe3bd; border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .stat b { display: block; font-size: 15px; }
+  .stat span { font-size: 11px; color: #5c7050; }
+  .target { background: #fff; border: 1px solid #cfe3bd; border-radius: 10px; padding: 8px 10px; margin-bottom: 12px; font-size: 13px; }
+  .bar { height: 10px; background: #dfeeda; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: #4c9a2a; width: 0%; }
+  .cuaca { text-align: center; font-size: 14px; background: #e3f0ff; border: 1px solid #b3d4f5; border-radius: 10px; padding: 8px; margin-bottom: 12px; }
+  .bibit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .bibit button { background: #fff; border: 2px solid #cfe3bd; border-radius: 10px; padding: 8px 2px; font-size: 12px; cursor: pointer; }
+  .bibit button.pilih { border-color: #4c9a2a; background: #eaf7df; }
+  .bibit button .em { font-size: 22px; display: block; }
+  .kebun { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .petak { background: #8a5a2b; border-radius: 10px; min-height: 96px; padding: 8px 4px; text-align: center; cursor: pointer; color: #fff; border: 3px solid transparent; }
+  .petak.kosong { background: #a9713f; color: #ffe9c9; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .petak .em { font-size: 30px; display: block; }
+  .petak .nm { font-size: 12px; font-weight: 700; }
+  .petak .st { font-size: 11px; opacity: .95; }
+  .petak.matang { border-color: #ffd23f; background: #6b8e23; }
+  .petak.haus { border-color: #ff8c42; }
+  .aksi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .aksi button { padding: 12px; font-size: 15px; border-radius: 10px; border: none; cursor: pointer; }
+  #btnHari { background: #4c9a2a; color: #fff; font-weight: 700; }
+  #btnUlang { background: #fff; border: 1px solid #cfe3bd; }
+  .pesan { background: #fff; border: 1px solid #cfe3bd; border-radius: 10px; padding: 10px; font-size: 13px; min-height: 40px; margin-bottom: 12px; }
+  .log { background: #fff; border: 1px solid #cfe3bd; border-radius: 10px; padding: 10px; font-size: 12px; max-height: 150px; overflow-y: auto; margin-bottom: 12px; }
+  .log div { padding: 2px 0; border-bottom: 1px dashed #e6efe0; }
+  .cara { background: #fff; border: 1px solid #cfe3bd; border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.6; margin-bottom: 12px; }
+  .akhir { display: none; background: #fff8e1; border: 2px solid #ffd23f; border-radius: 12px; padding: 14px; text-align: center; margin-bottom: 12px; }
+  .akhir h2 { font-size: 18px; margin-bottom: 6px; }
+  .akhir p { font-size: 13px; margin-bottom: 10px; }
+  .akhir button { padding: 10px 18px; font-size: 14px; border-radius: 10px; border: none; background: #4c9a2a; color: #fff; font-weight: 700; cursor: pointer; }
+  .terbaik { text-align: center; font-size: 12px; color: #5c7050; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<h1>🌱 Simulasi Berkebun</h1>
+<p class="sub">Tanam, siram, panen, jual — capai target sebelum 30 hari habis!</p>
+<div class="demo">DATA DEMO / FIKTIF — semua tanaman, harga, dan cuaca hanya simulasi, bukan harga pasar sungguhan.</div>
+
+<div class="stats">
+  <div class="stat"><b id="stHari">1</b><span>Hari</span></div>
+  <div class="stat"><b id="stSaldo">Rp50.000</b><span>Saldo</span></div>
+  <div class="stat"><b id="stPanen">0</b><span>Panen</span></div>
+  <div class="stat"><b id="stMati">0</b><span>Layu</span></div>
+</div>
+
+<div class="target">
+  🎯 Target: saldo <b>Rp300.000</b> dalam 30 hari &nbsp;•&nbsp; <span id="stSisa">29 hari lagi</span>
+  <div class="bar"><i id="barTarget"></i></div>
+</div>
+
+<div class="cuaca" id="stCuaca">☀️ Cuaca hari ini: Cerah</div>
+
+<p style="font-size:13px;font-weight:700;margin-bottom:6px;">1️⃣ Pilih bibit, lalu ketuk petak kosong untuk menanam:</p>
+<div class="bibit" id="bibitBar"></div>
+
+<div class="kebun" id="kebun"></div>
+
+<div class="aksi">
+  <button id="btnHari">🌞 Lewati Hari ▶</button>
+  <button id="btnUlang">🔄 Mulai Ulang</button>
+</div>
+
+<div class="pesan" id="pesan">Selamat datang di kebunmu! Pilih bibit kangkung (paling cepat panen), lalu ketuk petak kosong.</div>
+
+<div class="akhir" id="akhirBox">
+  <h2 id="akhirJudul"></h2>
+  <p id="akhirIsi"></p>
+  <button id="btnMainLagi">🌱 Main Lagi</button>
+</div>
+
+<div class="terbaik" id="stTerbaik"></div>
+
+<div class="log" id="log"></div>
+
+<div class="cara">
+  <b>📖 Cara main:</b><br>
+  • Tanaman tumbuh <b>1 tahap per hari kalau disiram</b>. Bibit baru langsung disiram saat ditanam.<br>
+  • Ketuk tanaman yang tumbuh untuk <b>menyiram</b>; ketuk tanaman matang (berbingkai kuning) untuk <b>memanen &amp; menjual</b>.<br>
+  • Tanaman yang <b>tidak disiram 2 hari berturut-turut akan layu</b> dan hilang.<br>
+  • 🌧️ Hujan menyiram semua petak otomatis. 🔥 Panas terik membuat tanaman haus 2× lebih cepat.<br>
+  • 🐛 Hama kadang menyerang 1 tanaman acak. Menang kalau saldo mencapai Rp300.000; kalah kalau 30 hari habis atau bangkrut.
+</div>
+
+<script>
+"use strict";
+/* Simulasi Berkebun — logika murni (bisa diuji di Node) + UI browser.
+   Satu file HTML mandiri: tanpa CDN, tanpa musik/audio, tanpa data pribadi. */
+
+const TANAMAN = {
+  kangkung: { nama: "Kangkung", emoji: "🥬", bibit: 2000,  hari: 2, jual: 6000  },
+  cabai:    { nama: "Cabai",   emoji: "🌶️", bibit: 5000,  hari: 4, jual: 15000 },
+  tomat:    { nama: "Tomat",   emoji: "🍅", bibit: 4000,  hari: 3, jual: 12000 },
+  wortel:   { nama: "Wortel",  emoji: "🥕", bibit: 8000,  hari: 5, jual: 25000 }
+};
+const JUMLAH_PETAK = 6;
+const MODAL_AWAL = 50000;
+const TARGET_SALDO = 300000;
+const HARI_MAX = 30;
+const BEST_KEY = "simulasiBerkebunTerbaik";
+
+const store = (typeof localStorage !== "undefined") ? localStorage : {
+  _d: {},
+  getItem: function (k) { return (k in this._d) ? this._d[k] : null; },
+  setItem: function (k, v) { this._d[k] = String(v); },
+  removeItem: function (k) { delete this._d[k]; }
+};
+
+function formatRupiah(n) {
+  return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function newGame() {
+  return {
+    hari: 1, saldo: MODAL_AWAL, target: TARGET_SALDO, hariMax: HARI_MAX,
+    plots: Array.from({ length: JUMLAH_PETAK }, function () { return null; }),
+    cuaca: "Cerah", log: [], selesai: null,
+    totalPanen: 0, totalMati: 0, totalPendapatan: 0
+  };
+}
+
+function catat(state, teks) {
+  state.log.unshift("Hari " + state.hari + ": " + teks);
+  if (state.log.length > 40) state.log.length = 40;
+}
+
+function bibitTermurah() {
+  let m = Infinity;
+  for (const k in TANAMAN) if (TANAMAN[k].bibit < m) m = TANAMAN[k].bibit;
+  return m;
+}
+
+function tanam(state, plotIdx, jenis) {
+  if (state.selesai) return { ok: false, pesan: "Permainan sudah selesai. Mulai ulang untuk main lagi." };
+  if (!TANAMAN[jenis]) return { ok: false, pesan: "Jenis tanaman tidak dikenal." };
+  if (plotIdx < 0 || plotIdx >= state.plots.length) return { ok: false, pesan: "Petak tidak ada." };
+  if (state.plots[plotIdx]) return { ok: false, pesan: "Petak sudah ada tanamannya." };
+  const t = TANAMAN[jenis];
+  if (state.saldo < t.bibit) return { ok: false, pesan: "Saldo kurang untuk bibit " + t.nama + " (" + formatRupiah(t.bibit) + ")." };
+  state.saldo -= t.bibit;
+  state.plots[plotIdx] = { jenis: jenis, progress: 0, haus: 0, disiram: true };
+  catat(state, "Menanam " + t.nama + " di petak " + (plotIdx + 1) + " (" + formatRupiah(t.bibit) + ").");
+  return { ok: true, pesan: t.emoji + " " + t.nama + " ditanam di petak " + (plotIdx + 1) + " dan langsung disiram." };
+}
+
+function siram(state, plotIdx) {
+  if (state.selesai) return { ok: false, pesan: "Permainan sudah selesai." };
+  const p = state.plots[plotIdx];
+  if (!p) return { ok: false, pesan: "Petak masih kosong — tanam dulu." };
+  if (p.disiram) return { ok: false, pesan: TANAMAN[p.jenis].nama + " di petak " + (plotIdx + 1) + " sudah disiram hari ini." };
+  p.disiram = true;
+  p.haus = 0;
+  return { ok: true, pesan: "💧 " + TANAMAN[p.jenis].nama + " di petak " + (plotIdx + 1) + " disiram." };
+}
+
+function matang(p) { return p && p.progress >= TANAMAN[p.jenis].hari; }
+
+function panen(state, plotIdx) {
+  if (state.selesai) return { ok: false, pesan: "Permainan sudah selesai." };
+  const p = state.plots[plotIdx];
+  if (!p) return { ok: false, pesan: "Petak masih kosong." };
+  if (!matang(p)) return { ok: false, pesan: TANAMAN[p.jenis].nama + " belum matang (" + p.progress + "/" + TANAMAN[p.jenis].hari + " hari tumbuh). Siram tiap hari." };
+  const t = TANAMAN[p.jenis];
+  state.saldo += t.jual;
+  state.totalPanen += 1;
+  state.totalPendapatan += t.jual;
+  state.plots[plotIdx] = null;
+  catat(state, "Panen " + t.nama + " petak " + (plotIdx + 1) + ", terjual " + formatRupiah(t.jual) + ".");
+  const r = { ok: true, pesan: "🧺 Panen " + t.nama + "! Terjual " + formatRupiah(t.jual) + ". Saldo: " + formatRupiah(state.saldo) + "." };
+  cekAkhir(state);
+  return r;
+}
+
+function acakCuaca(rng) {
+  const r = rng();
+  if (r < 0.25) return "Hujan";
+  if (r < 0.40) return "Panas";
+  return "Cerah";
+}
+
+function lewatiHari(state, rng) {
+  if (state.selesai) return { ok: false, pesan: "Permainan sudah selesai. Mulai ulang untuk main lagi." };
+  rng = rng || Math.random;
+  state.cuaca = acakCuaca(rng);
+  if (state.cuaca === "Hujan") {
+    state.plots.forEach(function (p) { if (p) { p.disiram = true; p.haus = 0; } });
+    catat(state, "🌧️ Hujan turun — semua tanaman tersiram otomatis.");
+  }
+  // Hama: 10% per hari menyerang 1 tanaman acak yang sedang tumbuh
+  let hama = false;
+  if (rng() < 0.10) {
+    const hidup = [];
+    state.plots.forEach(function (p, i) { if (p) hidup.push(i); });
+    if (hidup.length > 0) {
+      const i = hidup[Math.floor(rng() * hidup.length)];
+      catat(state, "🐛 Hama menyerang " + TANAMAN[state.plots[i].jenis].nama + " di petak " + (i + 1) + " — layu!");
+      state.plots[i] = null;
+      state.totalMati += 1;
+      hama = true;
+    }
+  }
+  state.plots.forEach(function (p, i) {
+    if (!p) return;
+    if (p.disiram) {
+      p.progress += 1;
+      p.haus = 0;
+    } else {
+      p.haus += (state.cuaca === "Panas" ? 2 : 1);
+      if (p.haus >= 2) {
+        catat(state, "🥀 " + TANAMAN[p.jenis].nama + " di petak " + (i + 1) + " layu karena tidak disiram.");
+        state.plots[i] = null;
+        state.totalMati += 1;
+        return;
+      }
+    }
+    p.disiram = false;
+  });
+  state.hari += 1;
+  cekAkhir(state);
+  let pesan = "Hari " + state.hari + ". Cuaca: " + state.cuaca + ".";
+  if (state.cuaca === "Hujan") pesan += " Semua tanaman sudah tersiram.";
+  if (state.cuaca === "Panas") pesan += " Panas terik — siram tanamanmu hari ini!";
+  if (hama) pesan += " Hama menyerang satu tanaman.";
+  return { ok: true, pesan: pesan };
+}
+
+function cekAkhir(state) {
+  if (state.selesai) return;
+  if (state.saldo >= state.target) {
+    state.selesai = "menang";
+    catat(state, "🏆 Target tercapai! Saldo " + formatRupiah(state.saldo) + ".");
+    simpanTerbaik(state);
+    return;
+  }
+  const adaTanaman = state.plots.some(function (p) { return !!p; });
+  if (state.hari > state.hariMax) {
+    state.selesai = "kalah";
+    catat(state, "⏰ 30 hari habis. Saldo akhir " + formatRupiah(state.saldo) + ".");
+    simpanTerbaik(state);
+    return;
+  }
+  if (state.saldo < bibitTermurah() && !adaTanaman) {
+    state.selesai = "kalah";
+    catat(state, "💸 Bangkrut — saldo habis dan tidak ada tanaman.");
+    simpanTerbaik(state);
+  }
+}
+
+function simpanTerbaik(state) {
+  try {
+    const lama = JSON.parse(store.getItem(BEST_KEY) || "null");
+    const skor = { saldo: state.saldo, hari: state.hari, menang: state.selesai === "menang", panen: state.totalPanen };
+    if (!lama || skor.saldo > lama.saldo) store.setItem(BEST_KEY, JSON.stringify(skor));
+  } catch (e) { /* abaikan */ }
+}
+
+function bacaTerbaik() {
+  try { return JSON.parse(store.getItem(BEST_KEY) || "null"); } catch (e) { return null; }
+}
+
+function statusPlot(p) {
+  if (!p) return { teks: "Petak kosong", kelas: "kosong" };
+  const t = TANAMAN[p.jenis];
+  if (matang(p)) return { teks: "MATANG — ketuk untuk panen!", kelas: "matang" };
+  const tahap = p.progress === 0 ? "🌱 Benih" : (p.progress < t.hari - 1 ? "🌿 Tunas" : "🌿 Hampir matang");
+  const siram = p.disiram ? "💧 sudah disiram" : (p.haus > 0 ? "⚠️ HAUS! ketuk untuk siram" : "ketuk untuk siram");
+  return { teks: tahap + " " + p.progress + "/" + t.hari + " • " + siram, kelas: p.haus > 0 ? "haus" : "" };
+}
+
+/* ---- UI browser ---- */
+if (typeof document !== "undefined") {
+  let state = newGame();
+  let bibitPilih = "kangkung";
+  const $ = function (id) { return document.getElementById(id); };
+
+  function render(pesan) {
+    $("stHari").textContent = Math.min(state.hari, state.hariMax);
+    $("stSaldo").textContent = formatRupiah(state.saldo);
+    $("stPanen").textContent = state.totalPanen;
+    $("stMati").textContent = state.totalMati;
+    $("stSisa").textContent = state.selesai ? (state.selesai === "menang" ? "Target tercapai!" : "Permainan selesai") : (state.hariMax - state.hari + 1) + " hari lagi";
+    $("barTarget").style.width = Math.min(100, Math.round(state.saldo / state.target * 100)) + "%";
+    const ikonCuaca = { Cerah: "☀️", Hujan: "🌧️", Panas: "🔥" }[state.cuaca] || "☀️";
+    $("stCuaca").textContent = ikonCuaca + " Cuaca hari ini: " + state.cuaca;
+    if (pesan) $("pesan").textContent = pesan;
+
+    const bb = $("bibitBar");
+    bb.innerHTML = "";
+    Object.keys(TANAMAN).forEach(function (k) {
+      const t = TANAMAN[k];
+      const b = document.createElement("button");
+      b.className = (k === bibitPilih) ? "pilih" : "";
+      b.innerHTML = '<span class="em">' + t.emoji + '</span>' + t.nama + "<br>" + formatRupiah(t.bibit) + " • " + t.hari + " hari • jual " + formatRupiah(t.jual);
+      b.onclick = function () { bibitPilih = k; render("Bibit " + t.nama + " dipilih. Ketuk petak kosong untuk menanam."); };
+      bb.appendChild(b);
+    });
+
+    const kb = $("kebun");
+    kb.innerHTML = "";
+    state.plots.forEach(function (p, i) {
+      const d = document.createElement("div");
+      if (!p) {
+        d.className = "petak kosong";
+        d.textContent = "＋ Petak " + (i + 1) + " — ketuk untuk tanam";
+      } else {
+        const s = statusPlot(p);
+        const t = TANAMAN[p.jenis];
+        d.className = "petak " + s.kelas;
+        d.innerHTML = '<span class="em">' + t.emoji + '</span><span class="nm">' + t.nama + '</span><br><span class="st">' + s.teks + "</span>";
+      }
+      d.onclick = function () {
+        let r;
+        if (!state.plots[i]) r = tanam(state, i, bibitPilih);
+        else if (matang(state.plots[i])) r = panen(state, i);
+        else r = siram(state, i);
+        render(r.pesan);
+        cekTampilAkhir();
+      };
+      kb.appendChild(d);
+    });
+
+    $("log").innerHTML = state.log.map(function (l) { return "<div>" + l + "</div>"; }).join("") || "<div>Belum ada kejadian.</div>";
+    const tb = bacaTerbaik();
+    $("stTerbaik").textContent = tb ? ("🏅 Terbaik: " + formatRupiah(tb.saldo) + (tb.menang ? " (MENANG" : " (kalah") + ", hari " + tb.hari + ", " + tb.panen + " panen)") : "";
+  }
+
+  function cekTampilAkhir() {
+    if (!state.selesai) { $("akhirBox").style.display = "none"; return; }
+    $("akhirBox").style.display = "block";
+    if (state.selesai === "menang") {
+      $("akhirJudul").textContent = "🏆 MENANG! Kebunmu sukses!";
+      $("akhirIsi").textContent = "Saldo " + formatRupiah(state.saldo) + " tercapai di hari " + state.hari + " dengan " + state.totalPanen + " panen. Hebat!";
+    } else {
+      $("akhirJudul").textContent = "🌧️ Permainan selesai";
+      $("akhirIsi").textContent = "Saldo akhir " + formatRupiah(state.saldo) + ", " + state.totalPanen + " panen. Coba lagi — tanam kangkung dulu, panen cepat, putar modal!";
+    }
+  }
+
+  $("btnHari").onclick = function () {
+    const r = lewatiHari(state);
+    render(r.pesan);
+    cekTampilAkhir();
+  };
+  $("btnUlang").onclick = function () { state = newGame(); render("Kebun baru dimulai. Modal Rp50.000, target Rp300.000 dalam 30 hari."); cekTampilAkhir(); };
+  $("btnMainLagi").onclick = function () { state = newGame(); render("Kebun baru dimulai. Modal Rp50.000, target Rp300.000 dalam 30 hari."); cekTampilAkhir(); };
+  render();
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { TANAMAN: TANAMAN, newGame: newGame, tanam: tanam, siram: siram, panen: panen, lewatiHari: lewatiHari, matang: matang, cekAkhir: cekAkhir, formatRupiah: formatRupiah, bibitTermurah: bibitTermurah, statusPlot: statusPlot, simpanTerbaik: simpanTerbaik, bacaTerbaik: bacaTerbaik, BEST_KEY: BEST_KEY, store: store };
+}
+</script>
+</body>
+</html>
