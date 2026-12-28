@@ -1,0 +1,18 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melolo Web — Nonton Drama Pendek</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f0f14;color:#fff;margin:0;padding:20px}main{max-width:720px;margin:auto}h1{font-size:28px}.card{background:#1b1b24;border-radius:16px;padding:18px;margin:14px 0}input{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;font-size:16px}button,a.btn{display:inline-block;margin:6px 6px 0 0;padding:12px 16px;border:0;border-radius:10px;background:#e50914;color:#fff;font-weight:700;text-decoration:none;cursor:pointer}a.ep{background:#2a2a38}.muted{color:#bbb;line-height:1.5}</style></head>
+<body><main><h1>🎬 Melolo Web</h1><p class="muted">Nonton drama pendek Melolo lewat browser, tanpa instal aplikasi. Episode 1–10 gratis di melolo.com; episode lanjut diarahkan Melolo ke aplikasi.</p>
+<div class="card"><a class="btn" href="https://melolo.com/id" target="_blank" rel="noopener">Buka Katalog Melolo</a>
+<a class="btn" href="https://melolo.com/id/dramas/tempest/ep1" target="_blank" rel="noopener">Raja Mecha Terakhir Ep.1</a></div>
+<div class="card"><h2>Buat tombol episode</h2><p class="muted">Tempel link drama dari melolo.com, contoh: https://melolo.com/id/dramas/tempest</p>
+<input id="u" placeholder="Tempel link drama Melolo di sini"><button onclick="buat()">Buat Episode 1–10</button><div id="eps"></div></div>
+<div class="card"><h2>Riwayat</h2><div id="hist" class="muted">Belum ada.</div></div>
+<p class="muted">Halaman ini hanya peluncur resmi ke melolo.com, bukan aplikasi Melolo dan tidak membuka episode terkunci.</p></main>
+<script>
+function slug(v){try{let p=new URL(v).pathname.split('/').filter(Boolean);let i=p.indexOf('dramas');return i>=0?p[i+1]:''}catch(e){return v.trim()}}
+function buat(){let s=slug(document.getElementById('u').value);if(!s){alert('Link belum benar');return}
+let h='';for(let i=1;i<=10;i++)h+=`<a class="btn ep" target="_blank" rel="noopener" href="https://melolo.com/id/dramas/${s}/ep${i}">Ep ${i}</a>`;
+document.getElementById('eps').innerHTML=h;let a=JSON.parse(localStorage.getItem('meloloHist')||'[]');a=[s,...a.filter(x=>x!==s)].slice(0,10);localStorage.setItem('meloloHist',JSON.stringify(a));tampil()}
+function tampil(){let a=JSON.parse(localStorage.getItem('meloloHist')||'[]');if(a.length)document.getElementById('hist').innerHTML=a.map(s=>`<a class="btn ep" target="_blank" rel="noopener" href="https://melolo.com/id/dramas/${s}/ep1">${s}</a>`).join('')}
+tampil();
+</script></body></html>
